@@ -8,7 +8,7 @@ $('returnGame').onclick=e=>{
   try{
     if(window.opener&&!window.opener.closed){
       const original=JSON.parse(window.opener.sessionStorage.getItem('sugoroku-log-session'));
-      if(original?.passphrase===session.passphrase&&original?.name===session.name&&window.opener.document.body.classList.contains('chat-open')){
+      if(original?.passphrase===session.passphrase&&original?.name===session.name&&original?.epoch===session.epoch&&window.opener.document.body.classList.contains('chat-open')){
         window.opener.focus();window.close();
         if(window.closed)return;
       }

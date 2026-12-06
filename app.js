@@ -27,7 +27,7 @@ async function api(path,{method='GET',body}={}){
     body:body?JSON.stringify(body):undefined
   });
   const data=await res.json().catch(()=>({ok:false,error:'サーバー応答を読み取れませんでした。'}));
-  if(!res.ok||data.ok===false) throw Error(data.error||'通信に失敗しました。');
+  if(!res.ok||data.ok===false){const e=Error(data.error||'通信に失敗しました。');e.status=res.status;throw e;}
   return data;
 }
 
@@ -56,7 +56,7 @@ $('createForm').onsubmit=async e=>{
     busy=true; $('setupError').textContent='';
     const length=Number($('course').value==='custom' ? $('custom').value : $('course').value);
     const result=await api('/api/create',{method:'POST',body:{passphrase:$('createRoom').value,name:$('createName').value,length}});
-    saveSession({passphrase:result.session.passphrase,name:result.session.name});
+    saveSession({passphrase:result.session.passphrase,name:result.session.name,epoch:String(result.state.createdAt||0)});
     state=result.state;
     startPolling();
     render();
@@ -68,7 +68,7 @@ $('joinForm').onsubmit=async e=>{
   try{
     busy=true; $('setupError').textContent='';
     const result=await api('/api/join',{method:'POST',body:{passphrase:$('joinRoom').value,name:$('joinName').value}});
-    saveSession({passphrase:result.session.passphrase,name:result.session.name});
+    saveSession({passphrase:result.session.passphrase,name:result.session.name,epoch:String(result.state.createdAt||0)});
     state=result.state;
     startPolling();
     render();
@@ -79,9 +79,10 @@ async function resumeSession(){
   if(!session)return;
   try{
     const data=await api(`/api/state?passphrase=${encodeURIComponent(session.passphrase)}`);
+    if(session.epoch!=null && session.epoch!==String(data.state.createdAt||0)){clearSession();state=null;throw Error('このルームは新しいゲームに切り替わりました。');}
     state=data.state;
     if(!selfPlayer()){throw Error('この参加者名は現在ルームにいません。');}
-    saveSession(session);
+    saveSession({...session,epoch:String(state.createdAt||0)});
     $('setupError').textContent='';
     startPolling();
     render();
@@ -98,6 +99,7 @@ async function refreshState(showError=false){
   try{
     const data=await api(`/api/state?passphrase=${encodeURIComponent(session.passphrase)}`);
     if(session!==currentSession||revision!==actionRevision||busy||animating)return;
+    if(session.epoch!==String(data.state.createdAt||0)){clearSession();state=null;showSetup();$('setupError').textContent='このルームは新しいゲームに切り替わりました。';return;}
     state=data.state;
     if(!selfPlayer()){
       $('setupError').textContent='ルームから退出しました。';
@@ -108,7 +110,7 @@ async function refreshState(showError=false){
     }
     render();
   }catch(err){
-    if(showError){$('setupError').textContent=err.message;showSetup();}
+    if(err.status===404&&session===currentSession){clearSession();state=null;showSetup();$('setupError').textContent=err.message;}else if(showError){$('setupError').textContent=err.message;showSetup();}
   }finally{polling=false;}
 }
 
@@ -119,7 +121,7 @@ async function postAction(action,payload={}){
   if(!session||busy||animating)return false;
   actionRevision++; busy=true;
   try{
-    const res=await api('/api/action',{method:'POST',body:{passphrase:session.passphrase,name:session.name,action,payload}});
+    const res=await api('/api/action',{method:'POST',body:{passphrase:session.passphrase,name:session.name,epoch:session.epoch,action,payload}});
     state=res.state;
     busy=false;
     render();
@@ -139,7 +141,7 @@ $('leaveGame').onclick=leaveRoom;
 async function leaveRoom(){
   if(!session)return;
   if(!confirm('ルームから退出しますか？'))return;
-  try{await api('/api/leave',{method:'POST',body:{passphrase:session.passphrase,name:session.name}});}catch{}
+  try{await api('/api/leave',{method:'POST',body:{passphrase:session.passphrase,name:session.name,epoch:session.epoch}});}catch{}
   clearSession(); state=null; showSetup();
 }
 
