@@ -81,12 +81,14 @@ async function resumeSession(){
     const data=await api(`/api/state?passphrase=${encodeURIComponent(session.passphrase)}`);
     state=data.state;
     if(!selfPlayer()){throw Error('この参加者名は現在ルームにいません。');}
+    saveSession(session);
+    $('setupError').textContent='';
     startPolling();
     render();
   }catch(err){
     $('setupError').textContent=err.message;
-    clearSession();
     showSetup();
+    $('resume').hidden=!session;
   }
 }
 
@@ -414,11 +416,18 @@ async function animateJourney(entries){
 let chatTimer=0, chatCursor=0, chatRoom='', chatPending=false, chatSending=false, chatNonce=null;
 function hideChat(){clearInterval(chatTimer);chatTimer=0;chatRoom='';chatCursor=0;$('chatFloat').replaceChildren();$('chatDock').hidden=true;document.body.classList.remove('chat-open');}
 function showChat(){const key=JSON.stringify([session.passphrase,session.name,state.createdAt]);if(key===chatRoom)return;hideChat();chatRoom=key;$('chatName').textContent=session.name;$('chatDock').hidden=false;document.body.classList.add('chat-open');chatTimer=setInterval(pollChat,3000);pollChat();}
-function addChat(messages){for(const m of messages){if(m.id<=chatCursor)continue;chatCursor=m.id;const line=el('div','chat-line');line.append(el('b','',m.name+'：'),document.createTextNode(m.message));$('chatFloat').append(line);while($('chatFloat').children.length>5)$('chatFloat').firstChild.remove();setTimeout(()=>line.remove(),14000);}}
+function addChat(messages){for(const m of messages){if(m.id<=chatCursor)continue;chatCursor=m.id;const line=el('div','chat-line');line.append(el('b','',m.name+'：'),document.createTextNode(m.message));$('chatFloat').append(line);while($('chatFloat').children.length>5)$('chatFloat').firstChild.remove();setTimeout(()=>line.remove(),10000);}}
 async function pollChat(){if(!session||!chatRoom||chatPending)return;chatPending=true;const room=chatRoom;try{const r=await api('/api/chat',{method:'POST',body:{...session,after:chatCursor}});if(room===chatRoom){addChat(r.messages);$('chatError').textContent='';}}catch(e){if(room===chatRoom)$('chatError').textContent=e.message;}finally{chatPending=false;}}
 $('chatForm').onsubmit=async e=>{e.preventDefault();if(!session||chatSending)return;const input=$('chatInput'),message=input.value.trim();if(!message)return;const room=chatRoom;chatSending=true;$('chatSend').disabled=true;chatNonce??=crypto.randomUUID();try{const r=await api('/api/chat',{method:'POST',body:{...session,message,nonce:chatNonce,after:chatCursor}});if(room===chatRoom){addChat(r.messages);if(input.value.trim()===message)input.value='';$('chatError').textContent='';}chatNonce=null;}catch(e){$('chatError').textContent=e.message;}finally{chatSending=false;$('chatSend').disabled=false;}};
 $('chatInput').addEventListener('input',()=>{if(!chatSending)chatNonce=null;});
 $('chatLog').onclick=()=>{if(session){sessionStorage.setItem('sugoroku-log-session',JSON.stringify(session));window.open('chat-log.html','_blank');}};
 
 showSetup();
-if(session)$('resume').hidden=false;
+const returningFromLog=new URLSearchParams(location.search).get('return')==='log';
+if(returningFromLog){
+  let previous=null;
+  try{previous=JSON.parse(sessionStorage.getItem('sugoroku-log-return'));sessionStorage.removeItem('sugoroku-log-return');}catch{}
+  history.replaceState(null,'',location.pathname+location.hash);
+  if(previous?.passphrase&&previous?.name){session=previous;}
+  if(session){$('setupError').textContent='ルームに戻っています…';resumeSession();}
+}else if(session)$('resume').hidden=false;
