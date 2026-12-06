@@ -1,56 +1,391 @@
-import {presets,iconSrc} from './icons.js?v=0.3.1';
-import {courses,categories,createGame,roll,advance,migrateJourney,resolveTopic} from './engine.js?v=0.3.1';
-import {drawTopic} from './topics.js';
-const $=id=>document.getElementById(id), key='kagariso-sugoroku-v010', palette=['#a94e45','#3f7663','#426f99','#8861a0','#9c6c31','#546061','#a14e7d','#4f777e','#796d3d','#61519a'];let state=null,busy=false;
+import {presets,iconSrc} from './icons.js';
+import {courses,categories} from './engine.js';
+
+const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
-function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{$('notice').textContent='このブラウザに保存できませんでした。';}}
-function load(){try{const s=JSON.parse(localStorage.getItem(key));return s?.version===1?migrateJourney(s):null;}catch{return null;}}
+const palette=['#a94e45','#3f7663','#426f99','#8861a0','#9c6c31','#546061','#a14e7d','#4f777e','#796d3d','#61519a'];
+const sessionKey='kagariso-sugoroku-session-v040';
+const API_BASE=(window.SUGOROKU_API_BASE||'').replace(/\/$/,'');
+const apiUrl=path=>`${API_BASE}${path}` || path;
+
+let state=null;
+let session=loadSession();
+let pollTimer=0;
+let busy=false;
+let lastBoardSignature='';
+let creditsFrame=0, creditsPaused=false, creditsLast=0, creditsOffset=0;
+
+function saveSession(data){session=data;localStorage.setItem(sessionKey,JSON.stringify(data));$('resume').hidden=!data;}
+function loadSession(){try{return JSON.parse(localStorage.getItem(sessionKey));}catch{return null;}}
+function clearSession(){session=null;try{localStorage.removeItem(sessionKey);}catch{}$('resume').hidden=true;stopPolling();}
+
+async function api(path,{method='GET',body}={}){
+  const res=await fetch(apiUrl(path),{
+    method,
+    headers:{'Content-Type':'application/json'},
+    body:body?JSON.stringify(body):undefined
+  });
+  const data=await res.json().catch(()=>({ok:false,error:'サーバー応答を読み取れませんでした。'}));
+  if(!res.ok||data.ok===false) throw Error(data.error||'通信に失敗しました。');
+  return data;
+}
+
+function selfPlayer(){return state?.players?.find(p=>p.name===session?.name) || null;}
+function currentPlayer(){return state?.players?.[state?.turn] || null;}
+function isHost(){const me=selfPlayer();return !!me && me.id===state?.hostId;}
+function isMyTurn(){const me=selfPlayer(), current=currentPlayer();return !!me && !!current && me.id===current.id;}
+
+function setTab(mode){
+  const create=mode==='create';
+  $('tabCreate').classList.toggle('active',create);
+  $('tabJoin').classList.toggle('active',!create);
+  $('createForm').hidden=!create;
+  $('joinForm').hidden=create;
+  $('setupError').textContent='';
+}
+
 for(const [n,t] of courses){const o=el('option','',`${n}マス　${t}`);o.value=n;$('course').append(o);}const custom=el('option','','自由設定');custom.value='custom';$('course').append(custom);$('course').value='50';$('course').onchange=()=>{$('customLabel').hidden=$('course').value!=='custom';};
-function showGame(){if(state.players.every(p=>p.rank!==null)){state.phase='finished';save();}if(state.phase==='result' && !state.topic && !state.players[state.turn].rank){const p=state.players[state.turn];state.topic=resolveTopic(state,drawTopic(p,state.board[p.pos-1]));save();} $('setup').hidden=true;$('game').hidden=false;buildBoard();render(true);}
-function showHome(){if($('finishDialog').open)$('finishDialog').close(); $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=!load();}
-$('start').onsubmit=e=>{e.preventDefault();try{const candidate=createGame($('room').value,$('names').value.split('\n'),Number($('course').value==='custom'?$('custom').value:$('course').value));if(load()&&!confirm('この端末の保存済みゲームを新しいゲームで置き換えますか？'))return;state=candidate;$('error').textContent='';save();showGame();}catch(e){$('error').textContent=e.message;}};
-$('resume').onclick=()=>{state=load();if(state)showGame();};$('home').onclick=()=>{if(!busy){save();showHome();}};
-function buildBoard(){const b=$('board');b.replaceChildren();for(let i=0;i<=state.length;i++){const c=state.board[i-1], tile=el('div',`tile ${i===0||i===state.length?'end':'cat'+c}`);tile.id=`tile-${i}`;tile.style.gridRow=String(Math.floor(i/4)+1);tile.style.gridColumn=String(Math.floor(i/4)%2===0?i%4+1:4-i%4);tile.append(el('span','number',i===0?'START':i===state.length?'GOAL':String(i)),el('span','symbol',i===0?'🚪':i===state.length?'🏁':categories[c].icon),el('div','pieces'));if(i<state.length){const direction=i%4===3?'down':Math.floor(i/4)%2===0?'right':'left';const path=el('span','path-link '+direction, direction==='down'?'↓':direction==='right'?'→':'←');path.setAttribute('aria-hidden','true');tile.append(path);}b.append(tile);} }
-function drawPieces(override){document.querySelectorAll('.pieces').forEach(x=>x.replaceChildren());state.players.forEach((p,i)=>{const pos=override?.id===i?override.pos:p.pos;const token=el('span','piece');token.append(avatar(p),el('span','piece-name',p.name));token.style.background=palette[i];$('tile-'+pos).querySelector('.pieces').append(token);});}
-function focus(pos){const w=$('boardWrap'), t=$('tile-'+pos);if(!t)return;w.scrollTo({top:w.scrollTop+t.getBoundingClientRect().top-w.getBoundingClientRect().top-w.clientHeight/2+t.clientHeight/2,behavior:state.phase==='finished'?'instant':'smooth'});}
-function resultText(){const p=state.players[state.turn];return `【${p.name}】${state.die}が出た！ ${state.from} → ${state.landed??p.pos}${state.landed!=null&&state.landed!==p.pos?" → "+p.pos:""}マス${p.rank?`（${p.rank}位でゴール）`: `／${categories[state.topic?.category??state.board[p.pos-1]]?.name||'移動'}マス`}`;}
-function render(scroll=false){const p=state.players[state.turn];$('roomTitle').textContent=state.room;$('courseTitle').textContent=`${courses.find(x=>x[0]===state.length)?.[1]||'気の向くままに'} · ${state.length}マス`;$('players').replaceChildren();state.players.forEach((p,i)=>{const b=el('button','player',`${p.name} · ${p.rank?`${p.rank}位`:`${p.pos}マス`}`);b.prepend(avatar(p));b.style.borderLeftColor=palette[i];if(i===state.turn)b.classList.add('active');b.onclick=()=>focus(p.pos);$('players').append(b);});drawPieces();$('turn').textContent=state.phase==='finished'?'全員ゴール！':`${p.name}のターン`;$('die').textContent=state.die?['','⚀','⚁','⚂','⚃','⚄','⚅'][state.die]:'🎲';$('result').textContent=state.phase==='result'?resultText():state.phase==='finished'?'お疲れさまでした！':'';$('roll').hidden=state.phase!=='roll';$('next').hidden=state.phase!=='result';$('next').textContent=state.again?'もう一度振る':'次の人へ';renderEffects();$('copy').hidden=state.phase!=='result';$('topic').hidden=state.phase!=='result'||!state.topic;$('topicCategory').textContent=state.topic?categories[state.topic.category].name:'';$('topicText').textContent=state.topic?.text||'';$('notice').textContent='';if(scroll)focus(p.pos);if(state.phase==='finished')showFinish();}
-$('roll').onclick=async()=>{if(busy||!roll(state))return;busy=true;save();$('roll').disabled=true;$('die').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][state.die];const p=state.players[state.turn];for(let n=state.from+1;n<=(state.landed??p.pos);n++){drawPieces({id:state.turn,pos:n});focus(n);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(r=>setTimeout(r,180));}busy=false;$('roll').disabled=false;render(true);};
-$('next').onclick=()=>{if(!busy&&advance(state)){save();render(true);}};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(resultText()+(state.topic?'\n【'+categories[state.topic.category].name+'】\n'+state.topic.text:''));$('notice').textContent='コピーしました。BANDに貼り付けてください。';}catch{$('notice').textContent='コピーできませんでした。お題の文章を長押ししてコピーしてください。';}};
-showHome();
+$('tabCreate').onclick=()=>setTab('create');
+$('tabJoin').onclick=()=>setTab('join');
+$('resume').onclick=()=>resumeSession();
+
+$('createForm').onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    busy=true; $('setupError').textContent='';
+    const length=Number($('course').value==='custom' ? $('custom').value : $('course').value);
+    const result=await api('/api/create',{method:'POST',body:{passphrase:$('createRoom').value,name:$('createName').value,length}});
+    saveSession({passphrase:result.session.passphrase,name:result.session.name});
+    state=result.state;
+    startPolling();
+    render();
+  }catch(err){$('setupError').textContent=err.message;}finally{busy=false;}
+};
+
+$('joinForm').onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    busy=true; $('setupError').textContent='';
+    const result=await api('/api/join',{method:'POST',body:{passphrase:$('joinRoom').value,name:$('joinName').value}});
+    saveSession({passphrase:result.session.passphrase,name:result.session.name});
+    state=result.state;
+    startPolling();
+    render();
+  }catch(err){$('setupError').textContent=err.message;}finally{busy=false;}
+};
+
+async function resumeSession(){
+  if(!session)return;
+  try{
+    const data=await api(`/api/state?passphrase=${encodeURIComponent(session.passphrase)}`);
+    state=data.state;
+    if(!selfPlayer()){throw Error('この参加者名は現在ルームにいません。');}
+    startPolling();
+    render();
+  }catch(err){
+    $('setupError').textContent=err.message;
+    clearSession();
+    showSetup();
+  }
+}
+
+async function refreshState(showError=false){
+  if(!session)return;
+  try{
+    const data=await api(`/api/state?passphrase=${encodeURIComponent(session.passphrase)}`);
+    state=data.state;
+    if(!selfPlayer()){
+      $('setupError').textContent='ルームから退出しました。';
+      clearSession();
+      state=null;
+      showSetup();
+      return;
+    }
+    render();
+  }catch(err){
+    if(showError){$('setupError').textContent=err.message;showSetup();}
+  }
+}
+
+function startPolling(){stopPolling(); pollTimer=setInterval(()=>refreshState(false),2500); $('resume').hidden=true;}
+function stopPolling(){if(pollTimer){clearInterval(pollTimer);pollTimer=0;}}
+
+async function postAction(action,payload={}){
+  if(!session||busy)return false;
+  busy=true;
+  try{
+    const res=await api('/api/action',{method:'POST',body:{passphrase:session.passphrase,name:session.name,action,payload}});
+    state=res.state;
+    render();
+    return true;
+  }catch(err){
+    if($('hostNotice'))$('hostNotice').textContent=err.message;
+    $('notice').textContent=err.message;
+    $('lobbyNotice').textContent=err.message;
+    return false;
+  }finally{busy=false;}
+}
+
+$('startGame').onclick=()=>postAction('start');
+$('closeRoom').onclick=async()=>{if(confirm('このルームを終了しますか？')){await postAction('closeRoom'); clearSession(); state=null; showSetup();}};
+$('leaveLobby').onclick=leaveRoom;
+$('leaveGame').onclick=leaveRoom;
+async function leaveRoom(){
+  if(!session)return;
+  if(!confirm('ルームから退出しますか？'))return;
+  try{await api('/api/leave',{method:'POST',body:{passphrase:session.passphrase,name:session.name}});}catch{}
+  clearSession(); state=null; showSetup();
+}
+
+$('roll').onclick=()=>postAction('roll');
+$('next').onclick=()=>postAction('next');
+$('copy').onclick=copyTopic;
+$('hostSkip').onclick=()=>{const target=$('hostTarget').value;if(target)postAction('hostSkip',{targetName:target});};
+$('hostKick').onclick=()=>{const target=$('hostTarget').value;if(target&&confirm(`${target}を退出させますか？`))postAction('hostKick',{targetName:target});};
+$('hostTransfer').onclick=()=>{const target=$('hostTransferTarget').value;if(target)postAction('transferHost',{targetName:target});};
+
+function showSetup(){
+  $('setup').hidden=false;
+  $('lobby').hidden=true;
+  $('game').hidden=true;
+  if($('finishDialog').open)$('finishDialog').close();
+  $('resume').hidden=!loadSession();
+}
+function showLobby(){ $('setup').hidden=true; $('lobby').hidden=false; $('game').hidden=true; }
+function showGame(){ $('setup').hidden=true; $('lobby').hidden=true; $('game').hidden=false; }
+
+function courseTitle(length){return `${courses.find(x=>x[0]===length)?.[1]||'気の向くままに'} · ${length}マス`;}
+
+function render(){
+  if(!state||!session){showSetup();return;}
+  if(!state.started){renderLobby();return;}
+  renderGame();
+}
+
+function renderLobby(){
+  showLobby();
+  $('lobbyRoomTitle').textContent=state.room;
+  $('lobbyCourseTitle').textContent=courseTitle(state.length);
+  $('lobbyPlayers').replaceChildren(...state.players.map((p,i)=>playerCard(p,i,p.id===state.hostId,false)));
+  $('hostLobbyActions').hidden=!isHost();
+  $('lobbyNotice').textContent=isHost() ? '参加者が2人以上そろったら開始できます。' : 'ホストの開始を待っています。';
+}
+
+function boardSignature(){return `${state.length}:${state.board.join(',')}`;}
+function buildBoard(){
+  if(lastBoardSignature===boardSignature()) return;
+  lastBoardSignature=boardSignature();
+  const b=$('board');
+  b.replaceChildren();
+  for(let i=0;i<=state.length;i++){
+    const c=state.board[i-1];
+    const tile=el('div',`tile ${i===0||i===state.length?'end':'cat'+c}`);
+    tile.id=`tile-${i}`;
+    tile.style.gridRow=String(Math.floor(i/4)+1);
+    tile.style.gridColumn=String(Math.floor(i/4)%2===0?i%4+1:4-i%4);
+    tile.append(
+      el('span','number',i===0?'START':i===state.length?'GOAL':String(i)),
+      el('span','symbol',i===0?'🚪':i===state.length?'🏁':categories[c].icon),
+      el('div','pieces')
+    );
+    if(i<state.length){
+      const direction=i%4===3?'down':Math.floor(i/4)%2===0?'right':'left';
+      const path=el('span','path-link '+direction,direction==='down'?'↓':direction==='right'?'→':'←');
+      path.setAttribute('aria-hidden','true');
+      tile.append(path);
+    }
+    b.append(tile);
+  }
+}
+
+function drawPieces(override){
+  document.querySelectorAll('.pieces').forEach(x=>x.replaceChildren());
+  state.players.forEach((p,i)=>{
+    const pos=override?.id===p.id?override.pos:p.pos;
+    const hostColor=palette[i%palette.length];
+    const token=el('span','piece');
+    token.append(avatar(p),el('span','piece-name',p.name));
+    token.style.color=hostColor;
+    const tile=$('tile-'+pos);
+    if(tile) tile.querySelector('.pieces').append(token);
+  });
+}
+
+function focus(pos){
+  const w=$('boardWrap'), t=$('tile-'+pos);
+  if(!w||!t)return;
+  w.scrollTo({
+    top:w.scrollTop+t.getBoundingClientRect().top-w.getBoundingClientRect().top-w.clientHeight/2+t.clientHeight/2,
+    behavior:state.phase==='finished'?'instant':'smooth'
+  });
+}
+
+function resultText(){
+  const p=currentPlayer();
+  if(!p||!state.die)return '';
+  return `【${p.name}】${state.die}が出た！ ${state.from} → ${state.landed ?? p.pos}${state.landed!=null&&state.landed!==p.pos?' → '+p.pos:''}マス${p.rank?`（${p.rank}位でゴール）`:`／${categories[state.topic?.category ?? state.board[p.pos-1]]?.name || '移動'}マス`}`;
+}
+
+function renderGame(){
+  showGame();
+  buildBoard();
+  $('roomTitle').textContent=state.room;
+  $('courseTitle').textContent=courseTitle(state.length);
+  const me=selfPlayer();
+  const current=currentPlayer();
+  $('players').replaceChildren(...state.players.map((p,i)=>playerCard(p,i,p.id===state.hostId,p.id===current?.id)));
+  drawPieces();
+  renderEffects();
+  $('turn').textContent=state.phase==='finished' ? '全員ゴール！' : `${current?.name || ''}のターン`;
+  $('die').textContent=state.die?['','⚀','⚁','⚂','⚃','⚄','⚅'][state.die]:'🎲';
+  $('result').textContent=state.phase==='result'?resultText():state.phase==='finished'?'お疲れさまでした！':'';
+  $('topic').hidden=!(state.phase==='result' && state.topic);
+  $('topicCategory').textContent=state.topic?categories[state.topic.category].name:'';
+  $('topicText').textContent=state.topic?.text || '';
+  $('roll').hidden=state.phase!=='roll';
+  $('roll').disabled=!(isMyTurn() && !busy);
+  $('roll').textContent=isMyTurn() ? 'サイコロを振る' : '他の人のターンです';
+  $('next').hidden=state.phase!=='result';
+  $('next').disabled=!(isMyTurn() && !busy);
+  $('next').textContent=state.again?'もう一度振る':'次の人へ';
+  $('copy').hidden=state.phase!=='result';
+  $('copy').disabled=busy;
+  $('notice').textContent=state.phase==='roll' && !isMyTurn() ? `${current?.name || ''}が操作中です。` : '';
+  $('hostGameActions').hidden=!isHost();
+  if(isHost()) updateHostSelectors();
+  if(me) focus(me.pos);
+  if(state.phase==='finished') showFinish();
+}
+
+function playerCard(p,i,isHostFlag,isCurrentFlag){
+  const b=el('button','player');
+  b.type='button';
+  b.style.borderLeftColor=palette[i%palette.length];
+  if(isCurrentFlag) b.classList.add('active');
+  const meta=el('span','meta');
+  meta.append(el('strong','',p.name),el('span','role',`${p.rank?`${p.rank}位`:`${p.pos}マス`} ${isHostFlag?'／ホスト':''}`.trim()));
+  b.append(avatar(p),meta);
+  b.onclick=()=>{if(state.started)focus(p.pos);};
+  return b;
+}
+
+function avatar(p){
+  const src=iconSrc(p);
+  if(!src) return el('span','text-avatar',p.name.slice(0,2));
+  const img=el('img','avatar');
+  img.src=src; img.alt='';
+  img.onerror=()=>img.replaceWith(el('span','text-avatar',p.name.slice(0,2)));
+  return img;
+}
+function rankName(p){const n=el('span','rank-name');n.append(avatar(p),el('span','',p.name));return n;}
+function renderEffects(){const b=$('effects');b.replaceChildren();b.hidden=!(state.effects||[]).length;if(!b.hidden){b.append(el('strong','','継続中のお題'));for(const e of state.effects)b.append(el('p','',`${state.players.find(p=>p.id===e.owner)?.name || ''}：${e.text}`));}}
+
+function updateHostSelectors(){
+  const me=selfPlayer();
+  const activePlayers=state.players.filter(p=>p.id!==me?.id);
+  $('hostTarget').replaceChildren(...activePlayers.map(p=>{const o=el('option','',p.name);o.value=p.name;return o;}));
+  $('hostTransferTarget').replaceChildren(...activePlayers.map(p=>{const o=el('option','',p.name);o.value=p.name;return o;}));
+}
+
+async function copyTopic(){
+  try{
+    await navigator.clipboard.writeText(resultText()+(state.topic?`\n【${categories[state.topic.category].name}】\n${state.topic.text}`:''));
+    $('notice').textContent='コピーしました。BANDに貼り付けてください。';
+  }catch{
+    $('notice').textContent='コピーできませんでした。';
+  }
+}
+
+function updateIconPanel(){
+  const me=selfPlayer();
+  if(!me)return;
+  $('iconPlayer').replaceChildren(el('option','',me.name));
+  $('iconPlayer').disabled=true;
+  $('iconPreview').replaceChildren(avatar(me));
+  $('iconChoice').value=me.iconType==='preset'?me.iconValue:me.iconType||'default';
+  $('iconUpload').value='';
+}
+
+$('iconSettings').onclick=()=>{updateIconPanel();$('iconNotice').textContent='';$('iconDialog').showModal();};
+for(const [v,t] of [['default','名前に応じた初期アイコン'],['text','文字駒'],['upload','アップロード画像'],...presets.map(n=>[n,n])]){const o=el('option','',t);o.value=v;$('iconChoice').append(o);}
+$('iconChoice').onchange=()=>{
+  const v=$('iconChoice').value;
+  if(v==='upload'){ $('iconNotice').textContent='画像ファイルを選択してください。'; return; }
+  const iconType=presets.includes(v)?'preset':v;
+  const iconValue=presets.includes(v)?v:null;
+  postAction('updateIcon',{iconType,iconValue}).then(ok=>{if(ok){$('iconNotice').textContent='変更しました。'; updateIconPanel();}});
+};
+$('iconUpload').onchange=async()=>{
+  const file=$('iconUpload').files[0];
+  if(!file)return;
+  if(file.size>2*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type)){
+    $('iconNotice').textContent='2MB以内のPNG・JPG・WebPを選んでください。';
+    return;
+  }
+  try{
+    const img=await createImageBitmap(file);
+    const c=document.createElement('canvas');
+    c.width=c.height=192;
+    const k=Math.min(192/img.width,192/img.height),w=img.width*k,h=img.height*k;
+    c.getContext('2d').drawImage(img,(192-w)/2,(192-h)/2,w,h);
+    img.close();
+    const data=c.toDataURL('image/webp',.85);
+    const ok=await postAction('updateIcon',{iconType:'upload',iconValue:data});
+    if(ok){$('iconNotice').textContent='変更しました。'; updateIconPanel();}
+  }catch{
+    $('iconNotice').textContent='画像を読み込めませんでした。';
+  }
+};
+$('iconClose').onclick=()=>$('iconDialog').close();
 
 function showFinish(){
- const dialog=$('finishDialog');
- $('finishCourse').textContent=$('courseTitle').textContent;
- const list=$('finishRanks');list.replaceChildren();
- for(const p of [...state.players].sort((a,b)=>a.rank-b.rank)){
-  const li=el('li','finish-rank'+(p.rank===1?' winner':''));
-  li.append(el('span','rank-number',p.rank+'位'),rankName(p),el('span','rank-mark',p.rank===1?'🏆':p.rank===2?'🥈':p.rank===3?'🥉':'✦'));
-  list.append(li);
- }
- if(!dialog.open){focus(state.length);dialog.showModal();startCredits();}
+  const dialog=$('finishDialog');
+  $('finishCourse').textContent=courseTitle(state.length);
+  const list=$('finishRanks'); list.replaceChildren();
+  for(const p of [...state.players].sort((a,b)=>a.rank-b.rank)){
+    const li=el('li','finish-rank'+(p.rank===1?' winner':''));
+    li.append(el('span','rank-number',p.rank+'位'), rankName(p), el('span','rank-mark',p.rank===1?'🏆':p.rank===2?'🥈':p.rank===3?'🥉':'✦'));
+    list.append(li);
+  }
+  if(!dialog.open){dialog.showModal(); startCredits();}
 }
 $('finishDialog').addEventListener('cancel',e=>e.preventDefault());
-$('finishHome').onclick=()=>{stopCredits();try{localStorage.removeItem(key);}catch{}state=null;showHome();window.scrollTo({top:0,behavior:'auto'});};
+$('finishHome').onclick=async()=>{stopCredits(); try{await api('/api/leave',{method:'POST',body:{passphrase:session.passphrase,name:session.name}});}catch{} clearSession(); state=null; showSetup(); window.scrollTo({top:0,behavior:'auto'});};
 
-let creditsFrame=0, creditsPaused=false, creditsLast=0, creditsOffset=0;
 const creditsLines=()=>state.journey.map(j=>`${j.name} ｜ ${j.from} → ${j.landed??j.to}${j.landed!=null&&j.landed!==j.to?' → '+j.to:''}マス（出目 ${j.die}）\n${[j.topic?`【${categories[j.topic.category].name}】${j.topic.text}`:null,j.rank?`${j.rank}位でゴール！`:null].filter(Boolean).join('\n')||'お題の記録なし'}`);
 function stopCredits(){cancelAnimationFrame(creditsFrame);creditsFrame=0;}
 function showRanks(){stopCredits();$('creditsStage').hidden=true;$('rankStage').hidden=false;$('finishDialog').classList.remove('credits-mode');$('finishDialog').scrollTop=0;$('finishTitle').focus();}
-function startCredits(){stopCredits();$('rankStage').hidden=true;$('creditsStage').hidden=false;$('finishDialog').classList.add('credits-mode');$('creditsPartial').hidden=!state.journeyPartial;const track=$('creditsTrack');track.replaceChildren();track.append(el('h2','credits-heading','旅の軌跡'),el('p','credits-course',$('courseTitle').textContent));if(!state.journey.length)track.append(el('p','','記録された手番はありません。'));for(const j of state.journey){const item=el('article','credits-entry');item.append(el('small','',`${j.from} → ${j.landed??j.to}${j.landed!=null&&j.landed!==j.to?' → '+j.to:''}マス ｜ 出目 ${j.die}`),rankName(state.players.find(p=>p.id===j.playerId)||{name:j.name}),el('div','credits-icon',j.rank?'🏁':j.topic?categories[j.topic.category].icon:'🎲'),el('p','',[j.topic?.text,j.rank?`${j.rank}位でゴール！`:null].filter(Boolean).join('\n')||'お題の記録なし'));track.append(item);}const stats=el('section','credits-stats');stats.append(el('h2','','今回の旅の記録'),el('p','',`サイコロ ${state.journey.length}回 ／ お題 ${state.journey.filter(j=>j.topic).length}件`));for(const [i,c] of categories.entries())stats.append(el('p','',`${c.icon} ${c.name}：${state.journey.filter(j=>j.topic?.category===i).length}回`));track.append(stats,el('p','credits-farewell','ただ、サイコロを振っただけなのに。\n笑ったり、困ったり。\n知らなかった一面を知ったり。\n随分と長い寄り道をしました。'),el('h2','credits-heading','どうしてこうなった！'),el('p','credits-farewell','ご一緒いただき、ありがとうございました。\nまた、いつかの珍道中で。'));$('creditsView').scrollTop=0;creditsOffset=0;creditsLast=0;creditsPaused=matchMedia('(prefers-reduced-motion: reduce)').matches;$('creditsPause').textContent=creditsPaused?'再生':'一時停止';$('creditsSkip').focus();creditsFrame=requestAnimationFrame(tickCredits);}
+function startCredits(){
+  stopCredits();
+  $('rankStage').hidden=true;
+  $('creditsStage').hidden=false;
+  $('finishDialog').classList.add('credits-mode');
+  $('creditsPartial').hidden=!state.journeyPartial;
+  const track=$('creditsTrack');
+  track.replaceChildren();
+  track.append(el('h2','credits-heading','旅の軌跡'),el('p','credits-course',courseTitle(state.length)));
+  if(!state.journey.length) track.append(el('p','','記録された手番はありません。'));
+  for(const j of state.journey){
+    const item=el('article','credits-entry');
+    item.append(
+      el('small','',`${j.from} → ${j.landed??j.to}${j.landed!=null&&j.landed!==j.to?' → '+j.to:''}マス ｜ 出目 ${j.die}`),
+      rankName(state.players.find(p=>p.id===j.playerId)||{name:j.name}),
+      el('div','credits-icon',j.rank?'🏁':j.topic?categories[j.topic.category].icon:'🎲'),
+      el('p','',[j.topic?.text,j.rank?`${j.rank}位でゴール！`:null].filter(Boolean).join('\n')||'お題の記録なし')
+    );
+    track.append(item);
+  }
+  const stats=el('section','credits-stats');
+  stats.append(el('h2','','今回の旅の記録'),el('p','',`サイコロ ${state.journey.length}回 ／ お題 ${state.journey.filter(j=>j.topic).length}件`));
+  for(const [i,c] of categories.entries()) stats.append(el('p','',`${c.icon} ${c.name}：${state.journey.filter(j=>j.topic?.category===i).length}回`));
+  track.append(stats,el('p','credits-farewell','ただ、サイコロを振っただけなのに。\n笑ったり、困ったり。\n知らなかった一面を知ったり。\n随分と長い寄り道をしました。'),el('h2','credits-heading','どうしてこうなった！'),el('p','credits-farewell','ご一緒いただき、ありがとうございました。\nまた、いつかの珍道中で。'));
+  $('creditsView').scrollTop=0; creditsOffset=0; creditsLast=0; creditsPaused=matchMedia('(prefers-reduced-motion: reduce)').matches; $('creditsPause').textContent=creditsPaused?'再生':'一時停止'; creditsFrame=requestAnimationFrame(tickCredits);
+}
 function tickCredits(t){const v=$('creditsView');if(creditsLast&&!creditsPaused){creditsOffset=Math.max(creditsOffset,v.scrollTop)+Math.min(t-creditsLast,100)*.035*Number($('creditsSpeed').value);v.scrollTop=creditsOffset;if(v.scrollTop>=v.scrollHeight-v.clientHeight-1){showRanks();return;}}creditsLast=t;creditsFrame=requestAnimationFrame(tickCredits);}
 $('creditsPause').onclick=()=>{creditsPaused=!creditsPaused;creditsOffset=$('creditsView').scrollTop;$('creditsPause').textContent=creditsPaused?'再生':'一時停止';};
 $('creditsSkip').onclick=showRanks;$('creditsReplay').onclick=startCredits;
-$('creditsCopy').onclick=async()=>{try{await navigator.clipboard.writeText('【旅の軌跡】\n'+(state.journeyPartial?'※更新後の記録のみ\n':'')+creditsLines().join('\n\n'));$('creditsNotice').textContent='旅の記録をコピーしました。';}catch{$('creditsNotice').textContent='コピーできませんでした。記録一覧から選択してください。';}};
-$('creditsList').onclick=()=>{const panel=$('creditsLog');panel.hidden=!panel.hidden;if(!panel.hidden){panel.textContent=creditsLines().join('\n\n')||'記録なし';} }; 
+$('creditsCopy').onclick=async()=>{try{await navigator.clipboard.writeText('【旅の軌跡】\n'+(state.journeyPartial?'※更新後の記録のみ\n':'')+creditsLines().join('\n\n'));$('creditsNotice').textContent='旅の記録をコピーしました。';}catch{$('creditsNotice').textContent='コピーできませんでした。';}};
+$('creditsList').onclick=()=>{const panel=$('creditsLog');panel.hidden=!panel.hidden;if(!panel.hidden) panel.textContent=creditsLines().join('\n\n')||'記録なし';};
 
-function avatar(p){const src=iconSrc(p);if(!src)return el('span','text-avatar',p.name.slice(0,2));const img=el('img','avatar');img.src=src;img.alt='';img.onerror=()=>img.replaceWith(el('span','text-avatar',p.name.slice(0,2)));return img;}
-function rankName(p){const n=el('span','rank-name');n.append(avatar(p),el('span','',p.name));return n;}
-function renderEffects(){const b=$('effects');b.replaceChildren();b.hidden=!(state.effects||[]).length;if(!b.hidden){b.append(el('strong','','継続中のお題'));for(const e of state.effects)b.append(el('p','',state.players.find(p=>p.id===e.owner)?.name+'：'+e.text));}}
-function updateIconPanel(){const p=state.players[Number($('iconPlayer').value)];$('iconPreview').replaceChildren(avatar(p));$('iconChoice').value=p.iconType==='preset'?p.iconValue:p.iconType||'default';$('iconUpload').value='';}
-$('iconSettings').onclick=()=>{if(busy)return;const sel=$('iconPlayer');sel.replaceChildren();state.players.forEach((p,i)=>{const o=el('option','',p.name);o.value=i;sel.append(o);});sel.value=state.turn;updateIconPanel();$('iconNotice').textContent='';$('iconDialog').showModal();};
-for(const [v,t] of [['default','名前に応じた初期アイコン'],['text','文字駒'],['upload','アップロード画像'],...presets.map(n=>[n,n])]){const o=el('option','',t);o.value=v;$('iconChoice').append(o);}
-$('iconPlayer').onchange=updateIconPanel;$('iconChoice').onchange=()=>{const p=state.players[Number($('iconPlayer').value)],v=$('iconChoice').value;if(v==='upload'){ $('iconNotice').textContent='画像ファイルを選択してください。';return;}p.iconType=presets.includes(v)?'preset':v;p.iconValue=presets.includes(v)?v:null;save();updateIconPanel();render();};
-$('iconUpload').onchange=async()=>{const file=$('iconUpload').files[0],p=state.players[Number($('iconPlayer').value)];if(!file)return;if(file.size>2*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type)){$('iconNotice').textContent='2MB以内のPNG・JPG・WebPを選んでください。';return;}try{const img=await createImageBitmap(file);const c=document.createElement('canvas');c.width=c.height=192;const k=Math.min(192/img.width,192/img.height),w=img.width*k,h=img.height*k;c.getContext('2d').drawImage(img,(192-w)/2,(192-h)/2,w,h);img.close();const data=c.toDataURL('image/webp',.85);if(!data.startsWith('data:image/webp;'))throw Error();p.iconType='upload';p.iconValue=data;save();updateIconPanel();render();$('iconNotice').textContent='変更しました。';}catch{$('iconNotice').textContent='画像を読み込めませんでした。';}};
-$('iconClose').onclick=()=>$('iconDialog').close();
+showSetup();
+if(session){$('resume').hidden=false;}

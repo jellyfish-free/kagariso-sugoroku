@@ -1,1 +1,172 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>どうしてこうなった！</title><link rel="stylesheet" href="style.css?v=0.3.1"></head><body><main><header><div class="dice-art" aria-hidden="true">⚄ ⚀</div><small>神狩荘の交流すごろく</small><h1>どうしてこうなった！</h1><p>ただ、サイコロを振っただけなのに。</p></header><section id="setup" class="panel"><h2>すごろくを始める</h2><p class="muted">試作版：同じ端末で順番に操作します。</p><form id="start"><label>合言葉<input id="room" required maxlength="60" autocomplete="off"></label><label>コース<select id="course"></select></label><label id="customLabel" hidden>マス数（10〜666）<input type="number" id="custom" min="10" max="666" value="100"></label><label>参加者名（1行に1人、2〜10人）<textarea id="names" rows="4" required placeholder="仮屋"></textarea></label><p id="error" role="alert"></p><button>出発する</button></form><button id="resume" class="secondary" hidden>この端末の続きから遊ぶ</button></section><section id="game" hidden><div class="panel summary"><div><small id="roomTitle"></small><h2 id="courseTitle"></h2></div><button class="secondary compact" id="home">中断</button><div id="players" class="players"></div><button id="iconSettings" class="secondary compact">駒アイコン設定</button><div id="effects" class="effects" hidden></div></div><div class="board-wrap panel" id="boardWrap"><p class="board-legend">矢印に沿って進もう</p><div id="board"></div></div><section class="panel controls"><p id="turn" class="turn" aria-live="polite"></p><div id="die" class="die" aria-live="polite">🎲</div><p id="result" aria-live="polite"></p><div id="topic" class="topic" hidden><small id="topicCategory"></small><p id="topicText"></p></div><button id="roll">サイコロを振る</button><button id="next" hidden>次の人へ</button><button id="copy" class="secondary" hidden>お題をコピー</button><p id="notice" role="status"></p></section></section><details class="panel"><summary>遊び方・試作版について</summary><p>参加者名を入力し、コースを選んで出発。サイコロを振ったら名前入りの駒が移動します。BANDで会話を楽しんでから「次の人へ」を押してください。</p><p>お題は参加者ごと・カテゴリーごとに一巡するまで重複しません。駒アイコン・対象者の自動確定・継続効果・一部の進退や休みを実装済み。オンライン参加待ち画面、ホスト管理、別ブラウザへの引き継ぎは今後実装します。保存はこのブラウザ内のみです。</p></details><footer>神狩荘　｜　v0.3.1</footer></main><dialog id="finishDialog" aria-label="エンディング"><section id="creditsStage" hidden><h2>旅の軌跡</h2><p id="creditsPartial" hidden>※更新後に記録された手番のみ表示しています。</p><div id="creditsView" tabindex="0" aria-label="旅の軌跡のスクロール"><div id="creditsTrack"></div></div><div class="credits-controls"><button id="creditsPause">一時停止</button><label>速度 <select id="creditsSpeed"><option value="1">1倍</option><option value="2">2倍</option><option value="4">4倍</option></select></label><button id="creditsSkip">順位発表へ</button></div></section><section id="rankStage"><div class="finish-deco" aria-hidden="true">✦　⚄　✦</div><p class="finish-kicker">全員ゴール！</p><h2 id="finishTitle" tabindex="-1">順位の発表！</h2><p id="finishCourse"></p><ol id="finishRanks"></ol><p class="finish-message">お疲れさまでした！</p><button id="creditsReplay" class="secondary">旅の軌跡をもう一度見る</button><button id="creditsList" class="secondary">旅の記録一覧</button><pre id="creditsLog" hidden></pre><button id="creditsCopy" class="secondary">旅の記録をコピー</button><p id="creditsNotice" role="status"></p><button id="finishHome">おしまい</button></section></dialog><dialog id="iconDialog"><h2>駒アイコン設定</h2><label>参加者<select id="iconPlayer"></select></label><div id="iconPreview"></div><label>アイコン<select id="iconChoice"></select></label><label>自分の画像（PNG / JPG / WebP、2MBまで）<input id="iconUpload" type="file" accept="image/png,image/jpeg,image/webp"></label><p id="iconNotice" role="status"></p><button id="iconClose" class="secondary">閉じる</button></dialog><script type="module" src="app.js?v=0.3.1"></script></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>どうしてこうなった！</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script>
+  // Cloudflare Worker のURLを入れてください。空欄の場合は同一オリジン /api を見に行きます。
+  window.SUGOROKU_API_BASE = '';
+</script>
+<main>
+  <header>
+    <div class="dice-art" aria-hidden="true">⚄ ⚀</div>
+    <small>神狩荘の交流すごろく</small>
+    <h1>どうしてこうなった！</h1>
+    <p>ただ、サイコロを振っただけなのに。</p>
+  </header>
+
+  <section id="setup" class="panel">
+    <h2>入室・ルーム作成</h2>
+    <p class="muted">v0.4.0：Cloudflare Worker 連携前提のオンライン試作版です。</p>
+    <div class="tabs" role="tablist" aria-label="入室方法">
+      <button id="tabCreate" class="tab active" type="button">新しく作る</button>
+      <button id="tabJoin" class="tab" type="button">参加する</button>
+    </div>
+
+    <form id="createForm" class="stack-form">
+      <label>合言葉<input id="createRoom" required maxlength="60" autocomplete="off" placeholder="年越しすごろく"></label>
+      <label>あなたの名前<input id="createName" required maxlength="40" autocomplete="off" placeholder="仮屋"></label>
+      <label>コース<select id="course"></select></label>
+      <label id="customLabel" hidden>マス数（10〜666）<input type="number" id="custom" min="10" max="666" value="100"></label>
+      <button>ルームを作る</button>
+    </form>
+
+    <form id="joinForm" class="stack-form" hidden>
+      <label>合言葉<input id="joinRoom" required maxlength="60" autocomplete="off" placeholder="年越しすごろく"></label>
+      <label>あなたの名前<input id="joinName" required maxlength="40" autocomplete="off" placeholder="仮屋"></label>
+      <button>参加する</button>
+    </form>
+
+    <p id="setupError" role="alert"></p>
+    <button id="resume" class="secondary" hidden>前回の続きへ戻る</button>
+    <p class="mini-note">※ 別ブラウザからは、同じ合言葉と同じ参加者名で入り直すと引き継ぎできます。</p>
+  </section>
+
+  <section id="lobby" class="panel" hidden>
+    <div class="summary split-row">
+      <div>
+        <small id="lobbyRoomTitle"></small>
+        <h2 id="lobbyCourseTitle"></h2>
+      </div>
+      <div class="button-row">
+        <button id="leaveLobby" class="secondary compact" type="button">退室</button>
+      </div>
+    </div>
+    <p class="muted">参加者がそろったら、ホストが開始します。</p>
+    <div id="lobbyPlayers" class="players"></div>
+    <section id="hostLobbyActions" class="subpanel" hidden>
+      <h3>ホスト操作</h3>
+      <div class="button-row">
+        <button id="startGame" type="button">ゲーム開始</button>
+        <button id="closeRoom" class="secondary" type="button">ルーム終了</button>
+      </div>
+    </section>
+    <p id="lobbyNotice" role="status"></p>
+  </section>
+
+  <section id="game" hidden>
+    <div class="panel summary">
+      <div>
+        <small id="roomTitle"></small>
+        <h2 id="courseTitle"></h2>
+      </div>
+      <div class="button-row right-wrap">
+        <button id="iconSettings" class="secondary compact" type="button">駒アイコン設定</button>
+        <button id="leaveGame" class="secondary compact" type="button">退室</button>
+      </div>
+      <div id="players" class="players"></div>
+      <div id="effects" class="effects" hidden></div>
+    </div>
+
+    <div class="board-wrap panel" id="boardWrap">
+      <p class="board-legend">矢印に沿って進もう</p>
+      <div id="board"></div>
+    </div>
+
+    <section class="panel controls">
+      <p id="turn" class="turn" aria-live="polite"></p>
+      <div id="die" class="die" aria-live="polite">🎲</div>
+      <p id="result" aria-live="polite"></p>
+      <div id="topic" class="topic" hidden>
+        <small id="topicCategory"></small>
+        <p id="topicText"></p>
+      </div>
+      <div class="button-row center">
+        <button id="roll" type="button">サイコロを振る</button>
+        <button id="next" type="button" hidden>次の人へ</button>
+        <button id="copy" class="secondary" type="button" hidden>お題をコピー</button>
+      </div>
+      <p id="notice" role="status"></p>
+    </section>
+
+    <section id="hostGameActions" class="panel" hidden>
+      <h3>ホスト操作</h3>
+      <div class="host-grid">
+        <label>対象参加者<select id="hostTarget"></select></label>
+        <label>新しいホスト<select id="hostTransferTarget"></select></label>
+      </div>
+      <div class="button-row wrap">
+        <button id="hostSkip" class="secondary" type="button">対象のターンを飛ばす</button>
+        <button id="hostKick" class="secondary" type="button">対象を退出させる</button>
+        <button id="hostTransfer" class="secondary" type="button">ホスト権限を譲渡</button>
+      </div>
+      <p class="mini-note">※ 途中抜けが出た時の進行補助用です。</p>
+      <p id="hostNotice" role="status"></p>
+    </section>
+  </section>
+
+  <details class="panel">
+    <summary>遊び方・v0.4.0について</summary>
+    <p>個別に入室して遊ぶオンライン版です。合言葉でルームに入り、ホストが開始するとゲームが始まります。</p>
+    <p>サイコロは自分のターンの時だけ振れます。お題は参加者ごと・カテゴリーごとに一巡するまで重複しません。</p>
+    <p>ホストは途中抜けへの対応として、ターン飛ばし・強制退出・ホスト権限譲渡ができます。</p>
+    <p>Cloudflare Worker と D1 を使う前提です。GitHub Pages 側にはこの一式を置き、Worker URL を <code>window.SUGOROKU_API_BASE</code> に設定してください。</p>
+  </details>
+
+  <footer>神狩荘　｜　v0.4.0</footer>
+</main>
+
+<dialog id="finishDialog" aria-label="エンディング">
+  <section id="creditsStage" hidden>
+    <h2>旅の軌跡</h2>
+    <p id="creditsPartial" hidden>※更新後に記録された手番のみ表示しています。</p>
+    <div id="creditsView" tabindex="0" aria-label="旅の軌跡のスクロール"><div id="creditsTrack"></div></div>
+    <div class="credits-controls">
+      <button id="creditsPause" type="button">一時停止</button>
+      <label>速度 <select id="creditsSpeed"><option value="1">1倍</option><option value="2">2倍</option><option value="4">4倍</option></select></label>
+      <button id="creditsSkip" type="button">順位発表へ</button>
+    </div>
+  </section>
+  <section id="rankStage">
+    <div class="finish-deco" aria-hidden="true">✦　⚄　✦</div>
+    <p class="finish-kicker">全員ゴール！</p>
+    <h2 id="finishTitle" tabindex="-1">順位の発表！</h2>
+    <p id="finishCourse"></p>
+    <ol id="finishRanks"></ol>
+    <p class="finish-message">お疲れさまでした！</p>
+    <button id="creditsReplay" class="secondary" type="button">旅の軌跡をもう一度見る</button>
+    <button id="creditsList" class="secondary" type="button">旅の記録一覧</button>
+    <pre id="creditsLog" hidden></pre>
+    <button id="creditsCopy" class="secondary" type="button">旅の記録をコピー</button>
+    <p id="creditsNotice" role="status"></p>
+    <button id="finishHome" type="button">おしまい</button>
+  </section>
+</dialog>
+
+<dialog id="iconDialog">
+  <h2>駒アイコン設定</h2>
+  <label>参加者<select id="iconPlayer"></select></label>
+  <div id="iconPreview"></div>
+  <label>アイコン<select id="iconChoice"></select></label>
+  <label>自分の画像（PNG / JPG / WebP、2MBまで）<input id="iconUpload" type="file" accept="image/png,image/jpeg,image/webp"></label>
+  <p id="iconNotice" role="status"></p>
+  <button id="iconClose" class="secondary" type="button">閉じる</button>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
