@@ -1,9 +1,9 @@
-import {courses,categories,createGame,roll,advance} from './engine.js';
+import {courses,categories,createGame,roll,advance,migrateJourney} from './engine.js';
 import {drawTopic} from './topics.js';
 const $=id=>document.getElementById(id), key='kagariso-sugoroku-v010', palette=['#a94e45','#3f7663','#426f99','#8861a0','#9c6c31','#546061','#a14e7d','#4f777e','#796d3d','#61519a'];let state=null,busy=false;
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
 function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{$('notice').textContent='このブラウザに保存できませんでした。';}}
-function load(){try{const s=JSON.parse(localStorage.getItem(key));return s?.version===1?s:null;}catch{return null;}}
+function load(){try{const s=JSON.parse(localStorage.getItem(key));return s?.version===1?migrateJourney(s):null;}catch{return null;}}
 for(const [n,t] of courses){const o=el('option','',`${n}マス　${t}`);o.value=n;$('course').append(o);}const custom=el('option','','自由設定');custom.value='custom';$('course').append(custom);$('course').value='50';$('course').onchange=()=>{$('customLabel').hidden=$('course').value!=='custom';};
 function showGame(){if(state.players.every(p=>p.rank!==null)){state.phase='finished';save();}if(state.phase==='result' && !state.topic && !state.players[state.turn].rank){const p=state.players[state.turn];state.topic=drawTopic(p,state.board[p.pos-1]);save();} $('setup').hidden=true;$('game').hidden=false;buildBoard();render(true);}
 function showHome(){if($('finishDialog').open)$('finishDialog').close(); $('game').hidden=true;$('setup').hidden=false;$('resume').hidden=!load();}
@@ -28,7 +28,18 @@ function showFinish(){
   li.append(el('span','rank-number',p.rank+'位'),el('span','rank-name',p.name),el('span','rank-mark',p.rank===1?'🏆':p.rank===2?'🥈':p.rank===3?'🥉':'✦'));
   list.append(li);
  }
- if(!dialog.open){focus(state.length);dialog.showModal();}
+ if(!dialog.open){focus(state.length);dialog.showModal();startCredits();}
 }
 $('finishDialog').addEventListener('cancel',e=>e.preventDefault());
-$('finishHome').onclick=()=>{try{localStorage.removeItem(key);}catch{}state=null;showHome();window.scrollTo({top:0,behavior:'auto'});};
+$('finishHome').onclick=()=>{stopCredits();try{localStorage.removeItem(key);}catch{}state=null;showHome();window.scrollTo({top:0,behavior:'auto'});};
+
+let creditsFrame=0, creditsPaused=false, creditsLast=0, creditsOffset=0;
+const creditsLines=()=>state.journey.map(j=>`${j.name} ｜ ${j.from} → ${j.to}マス（出目 ${j.die}）\n${j.rank?`${j.rank}位でゴール！`:j.topic?`【${categories[j.topic.category].name}】${j.topic.text}`:'お題の記録なし'}`);
+function stopCredits(){cancelAnimationFrame(creditsFrame);creditsFrame=0;}
+function showRanks(){stopCredits();$('creditsStage').hidden=true;$('rankStage').hidden=false;$('finishDialog').classList.remove('credits-mode');$('finishDialog').scrollTop=0;$('finishTitle').focus();}
+function startCredits(){stopCredits();$('rankStage').hidden=true;$('creditsStage').hidden=false;$('finishDialog').classList.add('credits-mode');$('creditsPartial').hidden=!state.journeyPartial;const track=$('creditsTrack');track.replaceChildren();track.append(el('h2','credits-heading','旅の軌跡'),el('p','credits-course',$('courseTitle').textContent));if(!state.journey.length)track.append(el('p','','記録された手番はありません。'));for(const j of state.journey){const item=el('article','credits-entry');item.append(el('small','',`${j.from} → ${j.to}マス ｜ 出目 ${j.die}`),el('h3','',j.name),el('div','credits-icon',j.rank?'🏁':j.topic?categories[j.topic.category].icon:'🎲'),el('p','',j.rank?`${j.rank}位でゴール！`:j.topic?.text||'お題の記録なし'));track.append(item);}const stats=el('section','credits-stats');stats.append(el('h2','','今回の旅の記録'),el('p','',`サイコロ ${state.journey.length}回 ／ お題 ${state.journey.filter(j=>j.topic).length}件`));for(const [i,c] of categories.entries())stats.append(el('p','',`${c.icon} ${c.name}：${state.journey.filter(j=>j.topic?.category===i).length}回`));track.append(stats,el('p','credits-farewell','ただ、サイコロを振っただけなのに。\n笑ったり、困ったり。\n知らなかった一面を知ったり。\n随分と長い寄り道をしました。'),el('h2','credits-heading','どうしてこうなった！'),el('p','credits-farewell','ご一緒いただき、ありがとうございました。\nまた、いつかの珍道中で。'));$('creditsView').scrollTop=0;creditsOffset=0;creditsLast=0;creditsPaused=matchMedia('(prefers-reduced-motion: reduce)').matches;$('creditsPause').textContent=creditsPaused?'再生':'一時停止';$('creditsSkip').focus();creditsFrame=requestAnimationFrame(tickCredits);}
+function tickCredits(t){const v=$('creditsView');if(creditsLast&&!creditsPaused){creditsOffset=Math.max(creditsOffset,v.scrollTop)+Math.min(t-creditsLast,100)*.035*Number($('creditsSpeed').value);v.scrollTop=creditsOffset;if(v.scrollTop>=v.scrollHeight-v.clientHeight-1){showRanks();return;}}creditsLast=t;creditsFrame=requestAnimationFrame(tickCredits);}
+$('creditsPause').onclick=()=>{creditsPaused=!creditsPaused;creditsOffset=$('creditsView').scrollTop;$('creditsPause').textContent=creditsPaused?'再生':'一時停止';};
+$('creditsSkip').onclick=showRanks;$('creditsReplay').onclick=startCredits;
+$('creditsCopy').onclick=async()=>{try{await navigator.clipboard.writeText('【旅の軌跡】\n'+(state.journeyPartial?'※更新後の記録のみ\n':'')+creditsLines().join('\n\n'));$('creditsNotice').textContent='旅の記録をコピーしました。';}catch{$('creditsNotice').textContent='コピーできませんでした。記録一覧から選択してください。';}};
+$('creditsList').onclick=()=>{const panel=$('creditsLog');panel.hidden=!panel.hidden;if(!panel.hidden){panel.textContent=creditsLines().join('\n\n')||'記録なし';} }; 
