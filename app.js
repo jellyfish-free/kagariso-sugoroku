@@ -34,7 +34,7 @@ async function api(path,{method='GET',body}={}){
 function selfPlayer(){return state?.players?.find(p=>p.name===session?.name) || null;}
 function currentPlayer(){return state?.players?.[state?.turn] || null;}
 function isHost(){const me=selfPlayer();return !!me && me.id===state?.hostId;}
-function isMyTurn(){const me=selfPlayer(), current=currentPlayer();return !!me && !!current && me.id===current.id;}
+function isMyTurn(){const me=selfPlayer(), current=currentPlayer();return !!me && !!current && me.id===current.id && !me.away;}
 
 function setTab(mode){
   const create=mode==='create';
@@ -145,9 +145,11 @@ async function leaveRoom(){
   clearSession(); state=null; showSetup();
 }
 
+$('selfAway').onclick=()=>{const me=selfPlayer();if(me)postAction(me.away?'selfReturn':'selfAway');};
 $('roll').onclick=()=>postAction('roll');
 $('next').onclick=()=>postAction('next');
 $('copy').onclick=copyTopic;
+$('hostTarget').onchange=updateHostSelectors;
 $('hostSkip').onclick=()=>{const target=$('hostTarget').value;if(target)postAction('hostSkip',{targetName:target});};
 $('hostAway').onclick=()=>{const target=$('hostTarget').value;if(target)postAction('hostAway',{targetName:target});};
 $('hostReturn').onclick=()=>{const target=$('hostTarget').value;if(target)postAction('hostReturn',{targetName:target});};
@@ -256,6 +258,10 @@ function renderGame(){
   $('players').replaceChildren(...state.players.map((p,i)=>playerCard(p,i,p.id===state.hostId,p.id===current?.id)));
   drawPieces();
   renderEffects();
+  $('selfAway').hidden=!me||me.rank!=null||state.phase==='finished';
+  $('selfAway').textContent=me?.away?'プレイに復帰':'一時離席';
+  $('selfAway').disabled=busy||animating;
+  $('selfAway').classList.toggle('return-action',!!me?.away);
   $('turn').textContent=state.phase==='finished' ? '全員ゴール！' : state.phase==='paused' ? '離席中の参加者の復帰待ち' : `${current?.name || ''}のターン`;
   $('die').textContent=state.die?['','⚀','⚁','⚂','⚃','⚄','⚅'][state.die]:'🎲';
   $('result').textContent=state.phase==='result'?resultText():state.phase==='finished'?'お疲れさまでした！':'';
@@ -270,7 +276,7 @@ function renderGame(){
   $('next').textContent=state.again?'もう一度振る':'次の人へ';
   $('copy').hidden=state.phase!=='result';
   $('copy').disabled=busy;
-  $('notice').textContent=state.phase==='paused'?'ホスト操作から参加者を復帰させてください。':state.phase==='roll' && !isMyTurn() ? `${current?.name || ''}が操作中です。` : '';
+  $('notice').textContent=state.phase==='paused'?'参加者が復帰するとゲームを再開します。':state.phase==='roll' && !isMyTurn() ? `${current?.name || ''}が操作中です。` : '';
   $('hostGameActions').hidden=!isHost();
   if(!isHost()) $('hostGameActions').open=false;
   if(isHost()) updateHostSelectors();
@@ -282,9 +288,14 @@ function playerCard(p,i,isHostFlag,isCurrentFlag){
   const b=el('button','player');
   b.type='button';
   b.style.borderLeftColor=palette[i%palette.length];
-  if(isCurrentFlag) b.classList.add('active');
+  if(isCurrentFlag&&!p.away&&state.phase!=='paused') b.classList.add('active');
   const meta=el('span','meta');
-  meta.append(el('strong','',p.name),el('span','role',`${p.rank?`${p.rank}位`:`${p.pos}マス`} ${isHostFlag?'／ホスト':''}${p.away?'／一時離席中':p.hostSkipOnce?'／次の手番休み':''}`.trim()));
+  const heading=el('span','player-heading');
+  heading.append(el('strong','',p.name));
+  const status=p.rank!=null?'ゴール済み':p.away?'離席中':p.hostSkipOnce||p.skip>0?'次の手番休み':state.phase!=='paused'&&isCurrentFlag?'手番中':'参加中';
+  heading.append(el('span','player-status '+(p.away?'away-status':status==='次の手番休み'?'skip-status':status==='手番中'?'turn-status':''),status));
+  b.classList.toggle('player-away',!!p.away&&p.rank==null);
+  meta.append(heading,el('span','role',`${p.rank?`${p.rank}位`:`${p.pos}マス`} ${isHostFlag?'／ホスト':''}`.trim()));
   b.append(avatar(p),meta);
   b.onclick=()=>{if(state.started)focus(p.pos);};
   return b;
@@ -309,6 +320,10 @@ function updateHostSelectors(){
     select.replaceChildren(...players.map(p=>{const o=el('option','',p.name+(p.away?'（離席中）':''));o.value=p.name;return o;}));
     if(players.some(p=>p.name===previous))select.value=previous;
   }
+  const target=state.players.find(p=>p.name===$('hostTarget').value);
+  $('hostAway').disabled=!target||!!target.away||state.phase==='finished';
+  $('hostReturn').disabled=!target||!target.away||state.phase==='finished';
+  $('hostSkip').disabled=!target||!!target.away||state.phase==='finished';
 }
 
 async function copyTopic(){
