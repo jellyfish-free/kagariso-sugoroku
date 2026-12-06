@@ -50,23 +50,23 @@ button.compact{width:auto;margin:0;padding:8px 14px}
 .player .role{font-size:11px;color:#8b7966}
 .avatar{width:28px;height:28px;object-fit:contain;vertical-align:middle;flex-shrink:0}
 .text-avatar{display:inline-flex;align-items:center;justify-content:center;background:#e6ddd0;border-radius:50%;width:26px;height:26px;font-size:10px;color:#51463e;flex-shrink:0}
-.board-wrap{position:relative;height:min(48vh,500px);overflow:auto;overscroll-behavior:contain;padding:10px;background:#f8f3ea;isolation:isolate}
+.board-wrap{position:relative;height:min(42vh,440px);overflow:auto;overscroll-behavior:contain;padding:10px;background:#f8f3ea;isolation:isolate}
 .board-wrap::before{content:"";position:absolute;inset:0;background:url('images/board-bg.png') center/cover no-repeat;opacity:.28;pointer-events:none;z-index:0}
 .board-wrap::after{content:"";position:absolute;inset:0;background:rgba(255,250,244,.42);pointer-events:none;z-index:0}
 .board-legend{font-size:12px;color:#796c59;text-align:center;margin:0 0 8px;position:relative;z-index:1}
-#board{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 22px;padding:8px;grid-auto-flow:row;isolation:isolate}
-.tile{min-width:0;min-height:82px;border:1px solid #d8cdbd;border-radius:16px;position:relative;padding:7px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#514b40;box-shadow:0 2px 0 #e1d8cb;background:#f8f4ea}
+#board{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 18px;padding:6px;max-width:600px;margin-inline:auto;grid-auto-flow:row;isolation:isolate}
+.tile{min-width:0;min-height:74px;border:1px solid #d8cdbd;border-radius:16px;position:relative;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#514b40;box-shadow:0 2px 0 #e1d8cb;background:#f8f4ea}
 .tile.end{background:#82927c;color:white;border-color:#687b62}
 .cat0{background:#e4eddf}.cat1{background:#f8edce}.cat2{background:#e2ebf3}.cat3{background:#eee5f3}.cat4{background:#f5e1dc}.cat5{background:#e9ece0}
 .number{font-size:10px;font-weight:700}
 .symbol{font-size:20px}
 .path-link{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;color:#65523d;background:#ebdfca;font-size:16px;font-weight:900;line-height:1;pointer-events:none;border-radius:4px}
-.path-link.right,.path-link.left{width:24px;height:19px;top:50%;transform:translateY(-50%)}
+.path-link.right,.path-link.left{width:18px;height:17px;top:50%;transform:translateY(-50%)}
 .path-link.right{left:100%}.path-link.left{right:100%}
-.path-link.down{height:26px;width:20px;top:100%;left:50%;transform:translateX(-50%)}
+.path-link.down{height:20px;width:18px;top:100%;left:50%;transform:translateX(-50%)}
 .pieces{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:100%}
 .piece{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:2px;max-width:100%;background:transparent!important;border:0;color:#51463e}
-.piece .avatar{width:36px;height:36px;object-fit:contain}
+.piece .avatar,.piece .text-avatar{width:44px;height:44px;max-width:100%;object-fit:contain}
 .piece-name{font-size:10px;background:#fffdfbdc;border-radius:4px;padding:1px 3px;overflow-wrap:anywhere}
 .controls{text-align:center}
 .turn{font-weight:700;margin:0}
@@ -95,10 +95,10 @@ body:has(#finishDialog[open]){overflow:hidden}
 #iconPreview .avatar{width:100px;height:100px}
 
 @media(min-width:600px){
-  #board{gap:30px 32px}
-  .path-link.right,.path-link.left{width:34px}
-  .path-link.down{height:32px}
-  .tile{min-height:90px}
+  #board{gap:24px 24px}
+  .path-link.right,.path-link.left{width:24px}
+  .path-link.down{height:24px}
+  .tile{min-height:80px}
   .players{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:520px){
@@ -129,3 +129,6 @@ body.chat-open main{padding-bottom:110px}#chatDock{position:fixed;bottom:0;left:
 #chatFloat:empty{display:none}
 #chatFloat .chat-line{flex-shrink:0}
 #finishDialog #chatFloat{max-height:min(25dvh,180px)}
+
+/* Compact board; pieces stay readable even on narrow phones. */
+@media(max-width:420px){#board{gap:16px 12px;padding:3px}.board-wrap{padding:6px}.tile{padding:3px}.piece{padding:0}.piece .avatar,.piece .text-avatar{width:40px;height:40px}.path-link.right,.path-link.left{width:12px;font-size:12px}.path-link.down{height:16px;font-size:12px}}

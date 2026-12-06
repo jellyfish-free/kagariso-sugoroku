@@ -1,5 +1,5 @@
-import {presets,iconSrc} from './icons.js?v=0.6.3';
-import {courses,categories} from './engine.js?v=0.6.3';
+import {presets,iconSrc} from './icons.js?v=0.6.4';
+import {courses,categories} from './engine.js?v=0.6.4';
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
