@@ -1,0 +1,3 @@
+export const presets='椿 仮屋 新田 梧桐 影澤 水野 水野2 ロウ 音桜 阪下 古籐 ひろむ 武儀 不知火 鳴神 十三 青田 虎太郎 久遠 八谷'.split(' ');
+export function defaultIcon(name){const n=name.normalize('NFKC').replace(/\s/g,'').toLowerCase();if(n==='水野2')return '水野2';if(n==='八角'||n.startsWith('梧桐'))return '梧桐';if(n.startsWith('lowell')||n.startsWith('ロウ'))return 'ロウ';return presets.filter(x=>x!=='水野2').find(x=>n.startsWith(x))||'';}
+export function iconSrc(p){if(p.iconType==='text')return '';if(p.iconType==='upload'&&/^data:image\/webp;base64,/.test(p.iconValue||''))return p.iconValue;const n=p.iconType==='preset'&&presets.includes(p.iconValue)?p.iconValue:defaultIcon(p.name);return n?'images/icons/'+encodeURIComponent(n)+'.webp':'';}
