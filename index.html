@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>どうしてこうなった！</title>
-  <link rel="stylesheet" href="style.css?v=0.4.6">
+  <link rel="stylesheet" href="style.css?v=0.6.0">
 </head>
 <body>
 <script>
@@ -43,7 +43,7 @@
 
     <p id="setupError" role="alert"></p>
     <button id="resume" class="secondary" hidden>前回の続きへ戻る</button>
-    <p class="mini-note">※ 別ブラウザからは、同じ合言葉と同じ参加者名で入り直すと引き継ぎできます。</p>
+    <p class="mini-note">※ 別ブラウザからは同じ合言葉と名前で引き継げます。以前の操作端末は無効になります。</p>
   </section>
 
   <section id="lobby" class="panel" hidden>
@@ -53,6 +53,7 @@
         <h2 id="lobbyCourseTitle"></h2>
       </div>
       <div class="button-row">
+        <button id="suspendLobby" class="secondary compact" type="button">保存して中断</button>
         <button id="leaveLobby" class="secondary compact" type="button">退室</button>
       </div>
     </div>
@@ -77,6 +78,7 @@
       <div class="button-row right-wrap">
         <button id="selfAway" class="secondary compact" type="button">一時離席</button>
         <button id="iconSettings" class="secondary compact" type="button">駒アイコン設定</button>
+        <button id="suspendGame" class="secondary compact" type="button">保存して中断</button>
         <button id="leaveGame" class="secondary compact" type="button">退室</button>
       </div>
       <div id="players" class="players"></div>
@@ -129,7 +131,7 @@
     <p>ホストは途中抜けへの対応として、ターン飛ばし・強制退出・ホスト権限譲渡ができます。</p>
   </details>
 
-  <footer>神狩荘　｜　v0.4.6</footer>
+  <footer>神狩荘　｜　v0.6.0</footer>
 </main>
 <div id="chatDock" hidden>
  <div id="chatFloat" aria-live="polite" aria-label="最近のコメント"></div>
@@ -175,6 +177,6 @@
   <button id="iconClose" class="secondary" type="button">閉じる</button>
 </dialog>
 
-<script type="module" src="app.js?v=0.4.6"></script>
+<script type="module" src="app.js?v=0.6.0"></script>
 </body>
 </html>

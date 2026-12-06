@@ -16,9 +16,9 @@ let busy=false;
 let lastBoardSignature='';
 let creditsFrame=0, creditsPaused=false, creditsLast=0, creditsOffset=0;
 
-function saveSession(data){session=data;localStorage.setItem(sessionKey,JSON.stringify(data));$('resume').hidden=!data;}
-function loadSession(){try{return JSON.parse(localStorage.getItem(sessionKey));}catch{return null;}}
-function clearSession(){session=null;try{localStorage.removeItem(sessionKey);}catch{}$('resume').hidden=true;stopPolling();}
+function saveSession(data){session=data;try{sessionStorage.setItem(sessionKey,JSON.stringify(data));localStorage.setItem(sessionKey,JSON.stringify(data));}catch{}$('resume').hidden=!data;}
+function loadSession(){try{return JSON.parse(sessionStorage.getItem(sessionKey)||localStorage.getItem(sessionKey));}catch{return null;}}
+function clearSession(){const old=session;session=null;try{sessionStorage.removeItem(sessionKey);const saved=JSON.parse(localStorage.getItem(sessionKey));if(saved?.token===old?.token&&saved?.epoch===old?.epoch&&saved?.name===old?.name)localStorage.removeItem(sessionKey);}catch{}$('resume').hidden=true;stopPolling();}
 
 async function api(path,{method='GET',body}={}){
   const res=await fetch(apiUrl(path),{
@@ -51,26 +51,26 @@ $('tabJoin').onclick=()=>setTab('join');
 $('resume').onclick=()=>resumeSession();
 
 $('createForm').onsubmit=async e=>{
-  e.preventDefault();
+  e.preventDefault();if(busy)return;
   try{
     busy=true; $('setupError').textContent='';
     const length=Number($('course').value==='custom' ? $('custom').value : $('course').value);
     const result=await api('/api/create',{method:'POST',body:{passphrase:$('createRoom').value,name:$('createName').value,length}});
-    saveSession({passphrase:result.session.passphrase,name:result.session.name,epoch:String(result.state.createdAt||0)});
+    saveSession(result.session);
     state=result.state;
-    startPolling();
+    busy=false;startPolling();
     render();
   }catch(err){$('setupError').textContent=err.message;}finally{busy=false;}
 };
 
 $('joinForm').onsubmit=async e=>{
-  e.preventDefault();
+  e.preventDefault();if(busy)return;
   try{
     busy=true; $('setupError').textContent='';
     const result=await api('/api/join',{method:'POST',body:{passphrase:$('joinRoom').value,name:$('joinName').value}});
-    saveSession({passphrase:result.session.passphrase,name:result.session.name,epoch:String(result.state.createdAt||0)});
+    saveSession(result.session);
     state=result.state;
-    startPolling();
+    busy=false;startPolling();
     render();
   }catch(err){$('setupError').textContent=err.message;}finally{busy=false;}
 };
@@ -78,27 +78,28 @@ $('joinForm').onsubmit=async e=>{
 async function resumeSession(){
   if(!session)return;
   try{
-    const data=await api(`/api/state?passphrase=${encodeURIComponent(session.passphrase)}`);
+    const data=await api('/api/resume',{method:'POST',body:session});
     if(session.epoch!=null && session.epoch!==String(data.state.createdAt||0)){clearSession();state=null;throw Error('このルームは新しいゲームに切り替わりました。');}
     state=data.state;
     if(!selfPlayer()){throw Error('この参加者名は現在ルームにいません。');}
-    saveSession({...session,epoch:String(state.createdAt||0)});
+    if(data.session)saveSession(data.session);else saveSession({...session,epoch:String(state.createdAt||0)});
     $('setupError').textContent='';
-    startPolling();
+    busy=false;startPolling();
     render();
   }catch(err){
+    if([403,404,409].includes(err.status))clearSession();
+    state=null;stopPolling();showSetup();
     $('setupError').textContent=err.message;
-    showSetup();
     $('resume').hidden=!session;
   }
 }
 
 async function refreshState(showError=false){
-  if(!session||busy||animating||polling)return;
+  if(!session||!state||busy||animating||polling)return;
   polling=true; const currentSession=session, revision=actionRevision;
   try{
-    const data=await api(`/api/state?passphrase=${encodeURIComponent(session.passphrase)}`);
-    if(session!==currentSession||revision!==actionRevision||busy||animating)return;
+    const data=await api('/api/resume',{method:'POST',body:session});
+    if(!state||session!==currentSession||revision!==actionRevision||busy||animating)return;
     if(session.epoch!==String(data.state.createdAt||0)){clearSession();state=null;showSetup();$('setupError').textContent='このルームは新しいゲームに切り替わりました。';return;}
     state=data.state;
     if(!selfPlayer()){
@@ -110,7 +111,7 @@ async function refreshState(showError=false){
     }
     render();
   }catch(err){
-    if(err.status===404&&session===currentSession){clearSession();state=null;showSetup();$('setupError').textContent=err.message;}else if(showError){$('setupError').textContent=err.message;showSetup();}
+    if([403,404,409].includes(err.status)&&session===currentSession){clearSession();state=null;showSetup();$('setupError').textContent=err.message;}else if(showError){$('setupError').textContent=err.message;showSetup();}
   }finally{polling=false;}
 }
 
@@ -121,12 +122,13 @@ async function postAction(action,payload={}){
   if(!session||busy||animating)return false;
   actionRevision++; busy=true;
   try{
-    const res=await api('/api/action',{method:'POST',body:{passphrase:session.passphrase,name:session.name,epoch:session.epoch,action,payload}});
+    const res=await api('/api/action',{method:'POST',body:{...session,action,payload}});
     state=res.state;
     busy=false;
     render();
     return true;
   }catch(err){
+    if([403,404,409].includes(err.status)){clearSession();state=null;showSetup();$('setupError').textContent=err.message;return false;}
     if($('hostNotice'))$('hostNotice').textContent=err.message;
     $('notice').textContent=err.message;
     $('lobbyNotice').textContent=err.message;
@@ -135,13 +137,15 @@ async function postAction(action,payload={}){
 }
 
 $('startGame').onclick=()=>postAction('start');
-$('closeRoom').onclick=async()=>{if(confirm('このルームを終了しますか？')){await postAction('closeRoom'); clearSession(); state=null; showSetup();}};
+$('closeRoom').onclick=async()=>{if(confirm('このルームを終了しますか？')){if(await postAction('closeRoom')){clearSession(); state=null; showSetup();}}};
 $('leaveLobby').onclick=leaveRoom;
 $('leaveGame').onclick=leaveRoom;
+for(const id of ['suspendGame','suspendLobby'])$(id).onclick=()=>{if(busy||animating)return;if(!confirm('参加情報を残してメイン画面へ戻りますか？'))return;stopPolling();state=null;showSetup();};
 async function leaveRoom(){
   if(!session)return;
   if(!confirm('ルームから退出しますか？'))return;
-  try{await api('/api/leave',{method:'POST',body:{passphrase:session.passphrase,name:session.name,epoch:session.epoch}});}catch{}
+  if(busy||animating)return;busy=true;
+  try{await api('/api/leave',{method:'POST',body:session});}catch(e){$('notice').textContent=e.message;$('lobbyNotice').textContent=e.message;return;}finally{busy=false;}
   clearSession(); state=null; showSetup();
 }
 
@@ -459,3 +463,5 @@ if(returningFromLog){
   if(previous?.passphrase&&previous?.name){session=previous;}
   if(session){$('setupError').textContent='ルームに戻っています…';resumeSession();}
 }else if(session)$('resume').hidden=false;
+window.addEventListener('online',()=>{if(state)refreshState();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state)refreshState();});
