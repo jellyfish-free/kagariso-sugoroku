@@ -4,13 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>どうしてこうなった！</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=0.4.1">
 </head>
 <body>
 <script>
   // Cloudflare Worker のURLを入れてください。空欄の場合は同一オリジン /api を見に行きます。
-  window.SUGOROKU_API_BASE =
-'https://kagariso-sugoroku-api.jinchyo-hiromi.workers.dev';
+  window.SUGOROKU_API_BASE = 'https://kagariso-sugoroku-api.jinchyo-hiromi.workers.dev';
 </script>
 <main>
   <header>
@@ -22,7 +21,7 @@
 
   <section id="setup" class="panel">
     <h2>入室・ルーム作成</h2>
-    <p class="muted">v0.4.0：Cloudflare Worker 連携前提のオンライン試作版です。</p>
+    <p class="muted">v0.4.1：Cloudflare Worker 連携前提のオンライン試作版です。</p>
     <div class="tabs" role="tablist" aria-label="入室方法">
       <button id="tabCreate" class="tab active" type="button">新しく作る</button>
       <button id="tabJoin" class="tab" type="button">参加する</button>
@@ -121,15 +120,21 @@
   </section>
 
   <details class="panel">
-    <summary>遊び方・v0.4.0について</summary>
+    <summary>遊び方・v0.4.1について</summary>
     <p>個別に入室して遊ぶオンライン版です。合言葉でルームに入り、ホストが開始するとゲームが始まります。</p>
     <p>サイコロは自分のターンの時だけ振れます。お題は参加者ごと・カテゴリーごとに一巡するまで重複しません。</p>
     <p>ホストは途中抜けへの対応として、ターン飛ばし・強制退出・ホスト権限譲渡ができます。</p>
     <p>Cloudflare Worker と D1 を使う前提です。GitHub Pages 側にはこの一式を置き、Worker URL を <code>window.SUGOROKU_API_BASE</code> に設定してください。</p>
   </details>
 
-  <footer>神狩荘　｜　v0.4.0</footer>
+  <footer>神狩荘　｜　v0.4.1</footer>
 </main>
+<div id="chatDock" hidden>
+ <div id="chatFloat" aria-live="polite" aria-label="最近のコメント"></div>
+ <form id="chatForm"><span id="chatName"></span><input id="chatInput" maxlength="500" placeholder="コメントを入力…" autocomplete="off" aria-label="コメント"><button id="chatSend">送信</button><button id="chatLog" type="button">ログ</button></form>
+ <div id="chatError" role="status"></div>
+</div>
+
 
 <dialog id="finishDialog" aria-label="エンディング">
   <section id="creditsStage" hidden>
@@ -168,6 +173,6 @@
   <button id="iconClose" class="secondary" type="button">閉じる</button>
 </dialog>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=0.4.1"></script>
 </body>
 </html>

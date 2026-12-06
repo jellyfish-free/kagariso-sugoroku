@@ -9,6 +9,7 @@ const API_BASE=(window.SUGOROKU_API_BASE||'').replace(/\/$/,'');
 const apiUrl=path=>`${API_BASE}${path}` || path;
 
 let state=null;
+let animating=false, seenJourney=null, polling=false,lastFocused=false, actionRevision=0;
 let session=loadSession();
 let pollTimer=0;
 let busy=false;
@@ -90,9 +91,11 @@ async function resumeSession(){
 }
 
 async function refreshState(showError=false){
-  if(!session)return;
+  if(!session||busy||animating||polling)return;
+  polling=true; const currentSession=session, revision=actionRevision;
   try{
     const data=await api(`/api/state?passphrase=${encodeURIComponent(session.passphrase)}`);
+    if(session!==currentSession||revision!==actionRevision||busy||animating)return;
     state=data.state;
     if(!selfPlayer()){
       $('setupError').textContent='ルームから退出しました。';
@@ -104,18 +107,19 @@ async function refreshState(showError=false){
     render();
   }catch(err){
     if(showError){$('setupError').textContent=err.message;showSetup();}
-  }
+  }finally{polling=false;}
 }
 
 function startPolling(){stopPolling(); pollTimer=setInterval(()=>refreshState(false),2500); $('resume').hidden=true;}
 function stopPolling(){if(pollTimer){clearInterval(pollTimer);pollTimer=0;}}
 
 async function postAction(action,payload={}){
-  if(!session||busy)return false;
-  busy=true;
+  if(!session||busy||animating)return false;
+  actionRevision++; busy=true;
   try{
     const res=await api('/api/action',{method:'POST',body:{passphrase:session.passphrase,name:session.name,action,payload}});
     state=res.state;
+    busy=false;
     render();
     return true;
   }catch(err){
@@ -145,10 +149,11 @@ $('hostKick').onclick=()=>{const target=$('hostTarget').value;if(target&&confirm
 $('hostTransfer').onclick=()=>{const target=$('hostTransferTarget').value;if(target)postAction('transferHost',{targetName:target});};
 
 function showSetup(){
+  seenJourney=null; lastFocused=false; hideChat();
   $('setup').hidden=false;
   $('lobby').hidden=true;
   $('game').hidden=true;
-  if($('finishDialog').open)$('finishDialog').close();
+  if($('finishDialog').open)$('finishDialog').close(); document.body.append($('chatDock'));
   $('resume').hidden=!loadSession();
 }
 function showLobby(){ $('setup').hidden=true; $('lobby').hidden=false; $('game').hidden=true; }
@@ -158,7 +163,11 @@ function courseTitle(length){return `${courses.find(x=>x[0]===length)?.[1]||'気
 
 function render(){
   if(!state||!session){showSetup();return;}
-  if(!state.started){renderLobby();return;}
+  showChat();
+  if(!state.started){seenJourney=0;renderLobby();return;}
+  const count=state.journey?.length||0;
+  const old=seenJourney; seenJourney=count;
+  if(old!==null&&count>old&&!animating&&!matchMedia('(prefers-reduced-motion: reduce)').matches){animateJourney(state.journey.slice(old));return;}
   renderGame();
 }
 
@@ -203,7 +212,7 @@ function drawPieces(override){
   state.players.forEach((p,i)=>{
     const pos=override?.id===p.id?override.pos:p.pos;
     const hostColor=palette[i%palette.length];
-    const token=el('span','piece');
+    const token=el('span','piece'+(override?.id===p.id?' hopping':''));
     token.append(avatar(p),el('span','piece-name',p.name));
     token.style.color=hostColor;
     const tile=$('tile-'+pos);
@@ -253,8 +262,8 @@ function renderGame(){
   $('notice').textContent=state.phase==='roll' && !isMyTurn() ? `${current?.name || ''}が操作中です。` : '';
   $('hostGameActions').hidden=!isHost();
   if(isHost()) updateHostSelectors();
-  if(me) focus(me.pos);
-  if(state.phase==='finished') showFinish();
+  if(me && !lastFocused){focus(me.pos);lastFocused=true;}
+  if(state.phase==='finished'){if(!$('finishDialog').open)focus(state.length);showFinish();}
 }
 
 function playerCard(p,i,isHostFlag,isCurrentFlag){
@@ -347,10 +356,11 @@ function showFinish(){
     li.append(el('span','rank-number',p.rank+'位'), rankName(p), el('span','rank-mark',p.rank===1?'🏆':p.rank===2?'🥈':p.rank===3?'🥉':'✦'));
     list.append(li);
   }
-  if(!dialog.open){dialog.showModal(); startCredits();}
+  if(!dialog.open){dialog.append($('chatDock'));dialog.showModal(); startCredits();}
 }
+$('finishDialog').addEventListener('close',()=>document.body.append($('chatDock')));
 $('finishDialog').addEventListener('cancel',e=>e.preventDefault());
-$('finishHome').onclick=async()=>{stopCredits(); try{await api('/api/leave',{method:'POST',body:{passphrase:session.passphrase,name:session.name}});}catch{} clearSession(); state=null; showSetup(); window.scrollTo({top:0,behavior:'auto'});};
+$('finishHome').onclick=()=>{stopCredits(); clearSession(); state=null; showSetup(); window.scrollTo({top:0,behavior:'auto'});};
 
 const creditsLines=()=>state.journey.map(j=>`${j.name} ｜ ${j.from} → ${j.landed??j.to}${j.landed!=null&&j.landed!==j.to?' → '+j.to:''}マス（出目 ${j.die}）\n${[j.topic?`【${categories[j.topic.category].name}】${j.topic.text}`:null,j.rank?`${j.rank}位でゴール！`:null].filter(Boolean).join('\n')||'お題の記録なし'}`);
 function stopCredits(){cancelAnimationFrame(creditsFrame);creditsFrame=0;}
@@ -387,5 +397,28 @@ $('creditsSkip').onclick=showRanks;$('creditsReplay').onclick=startCredits;
 $('creditsCopy').onclick=async()=>{try{await navigator.clipboard.writeText('【旅の軌跡】\n'+(state.journeyPartial?'※更新後の記録のみ\n':'')+creditsLines().join('\n\n'));$('creditsNotice').textContent='旅の記録をコピーしました。';}catch{$('creditsNotice').textContent='コピーできませんでした。';}};
 $('creditsList').onclick=()=>{const panel=$('creditsLog');panel.hidden=!panel.hidden;if(!panel.hidden) panel.textContent=creditsLines().join('\n\n')||'記録なし';};
 
+
+
+async function animateJourney(entries){
+ animating=true; showGame(); buildBoard();
+ $('roll').disabled=true; $('next').disabled=true; $('copy').disabled=true;
+ const roomSession=session;
+ try{for(const j of entries.slice(-12)){
+  if(!state.players.some(p=>p.id===j.playerId))continue;
+  $('turn').textContent=j.name+'の移動中'; $('die').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][j.die]||'🎲';
+  $('topic').hidden=true; $('result').textContent='';
+  const points=[j.from]; for(const end of [j.landed??j.to,j.to]){let n=points.at(-1);while(n!==end){n+=Math.sign(end-n);points.push(n);}}
+  for(const pos of points){if(session!==roomSession)return;drawPieces({id:j.playerId,pos});focus(pos);await new Promise(r=>setTimeout(r,200));}
+ }}finally{animating=false;if(session===roomSession&&state)renderGame();}
+}
+let chatTimer=0, chatCursor=0, chatRoom='', chatPending=false, chatSending=false, chatNonce=null;
+function hideChat(){clearInterval(chatTimer);chatTimer=0;chatRoom='';chatCursor=0;$('chatFloat').replaceChildren();$('chatDock').hidden=true;document.body.classList.remove('chat-open');}
+function showChat(){const key=JSON.stringify([session.passphrase,session.name,state.createdAt]);if(key===chatRoom)return;hideChat();chatRoom=key;$('chatName').textContent=session.name;$('chatDock').hidden=false;document.body.classList.add('chat-open');chatTimer=setInterval(pollChat,3000);pollChat();}
+function addChat(messages){for(const m of messages){if(m.id<=chatCursor)continue;chatCursor=m.id;const line=el('div','chat-line');line.append(el('b','',m.name+'：'),document.createTextNode(m.message));$('chatFloat').append(line);while($('chatFloat').children.length>5)$('chatFloat').firstChild.remove();setTimeout(()=>line.remove(),14000);}}
+async function pollChat(){if(!session||!chatRoom||chatPending)return;chatPending=true;const room=chatRoom;try{const r=await api('/api/chat',{method:'POST',body:{...session,after:chatCursor}});if(room===chatRoom){addChat(r.messages);$('chatError').textContent='';}}catch(e){if(room===chatRoom)$('chatError').textContent=e.message;}finally{chatPending=false;}}
+$('chatForm').onsubmit=async e=>{e.preventDefault();if(!session||chatSending)return;const input=$('chatInput'),message=input.value.trim();if(!message)return;const room=chatRoom;chatSending=true;$('chatSend').disabled=true;chatNonce??=crypto.randomUUID();try{const r=await api('/api/chat',{method:'POST',body:{...session,message,nonce:chatNonce,after:chatCursor}});if(room===chatRoom){addChat(r.messages);if(input.value.trim()===message)input.value='';$('chatError').textContent='';}chatNonce=null;}catch(e){$('chatError').textContent=e.message;}finally{chatSending=false;$('chatSend').disabled=false;}};
+$('chatInput').addEventListener('input',()=>{if(!chatSending)chatNonce=null;});
+$('chatLog').onclick=()=>{if(session){sessionStorage.setItem('sugoroku-log-session',JSON.stringify(session));window.open('chat-log.html','_blank');}};
+
 showSetup();
-if(session){$('resume').hidden=false;}
+if(session)$('resume').hidden=false;
