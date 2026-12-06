@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>どうしてこうなった！</title>
-  <link rel="stylesheet" href="style.css?v=0.6.0">
+  <link rel="stylesheet" href="style.css?v=0.6.1">
 </head>
 <body>
 <script>
@@ -53,16 +53,19 @@
         <h2 id="lobbyCourseTitle"></h2>
       </div>
       <div class="button-row">
-        <button id="suspendLobby" class="secondary compact" type="button">保存して中断</button>
-        <button id="leaveLobby" class="secondary compact" type="button">退室</button>
+        <button id="suspendLobby" class="secondary compact" type="button">保存して終了（退室）</button>
+        <button id="leaveLobby" class="secondary compact" type="button">ゲームから脱退</button>
       </div>
     </div>
-    <p class="muted">参加者がそろったら、ホストが開始します。</p>
+    <p id="lobbyIntro" class="muted">参加者がそろったら、ホストが開始します。</p>
     <div id="lobbyPlayers" class="players"></div>
+    <p id="suspendedNotice" class="muted" hidden>ゲーム中断中。進行状況は保存されています。ホストが再開するまでお待ちください。</p>
+    <button id="resumeRoom" type="button" hidden>ゲームを再開する</button>
     <button id="startGame" type="button" hidden>ゲーム開始</button>
     <details id="hostLobbyActions" class="subpanel" hidden>
       <summary>ホスト操作</summary>
       <div class="button-row">
+        <button id="pauseLobby" class="secondary" type="button">全員のゲームを保存して中断</button>
         <button id="closeRoom" class="secondary" type="button">ルーム終了</button>
       </div>
     </details>
@@ -78,8 +81,8 @@
       <div class="button-row right-wrap">
         <button id="selfAway" class="secondary compact" type="button">一時離席</button>
         <button id="iconSettings" class="secondary compact" type="button">駒アイコン設定</button>
-        <button id="suspendGame" class="secondary compact" type="button">保存して中断</button>
-        <button id="leaveGame" class="secondary compact" type="button">退室</button>
+        <button id="suspendGame" class="secondary compact" type="button">保存して終了（退室）</button>
+        <button id="leaveGame" class="secondary compact" type="button">ゲームから脱退</button>
       </div>
       <div id="players" class="players"></div>
       <div id="effects" class="effects" hidden></div>
@@ -108,6 +111,7 @@
 
     <details id="hostGameActions" class="panel" hidden>
       <summary>ホスト操作</summary>
+      <button id="pauseGame" class="secondary" type="button">全員のゲームを保存して中断</button>
       <div class="host-grid">
         <label>対象参加者<select id="hostTarget"></select></label>
         <label>新しいホスト<select id="hostTransferTarget"></select></label>
@@ -116,7 +120,7 @@
         <button id="hostSkip" class="secondary" type="button">1ターンだけ飛ばす</button>
         <button id="hostAway" class="secondary" type="button">一時離席にする</button>
         <button id="hostReturn" class="secondary" type="button">プレイに復帰させる</button>
-        <button id="hostKick" class="secondary" type="button">対象を退出させる</button>
+        <button id="hostKick" class="secondary" type="button">対象をゲームから脱退させる</button>
         <button id="hostTransfer" class="secondary" type="button">ホスト権限を譲渡</button>
       </div>
       <p class="mini-note">※ 途中抜けが出た時の進行補助用です。</p>
@@ -128,10 +132,14 @@
     <summary>遊び方</summary>
     <p>個別に入室して遊ぶオンライン版です。合言葉でルームに入り、ホストが開始するとゲームが始まります。</p>
     <p>サイコロは自分のターンの時だけ振れます。お題は参加者ごと・カテゴリーごとに一巡するまで重複しません。</p>
-    <p>ホストは途中抜けへの対応として、ターン飛ばし・強制退出・ホスト権限譲渡ができます。</p>
+    <p>ホストは途中抜けへの対応として、ターン飛ばし・強制脱退・ホスト権限譲渡ができます。</p>
+    <p><strong>保存して終了（退室）：</strong>自分の駒・お題・参加情報を残してメイン画面へ戻ります。同じ合言葉と名前で再入室できます。他の人が続ける場合は先に一時離席してください。</p>
+    <p><strong>ゲームから脱退：</strong>自分の駒と参加登録を取り除きます。開始済みのゲームには戻れません。</p>
+    <p><strong>全員のゲームを保存して中断（ホスト専用）：</strong>全員の進行状況を保存し、全員をメイン画面へ戻します。同じ合言葉と名前で再入室し、ホストが「ゲームを再開する」を押すまで進行しません。</p>
+    <p>保存中の合言葉は上書きできません。全員ゴール・全員脱退・ホストによるルーム終了の場合のみ、新規作成できます。</p>
   </details>
 
-  <footer>神狩荘　｜　v0.6.0</footer>
+  <footer>神狩荘　｜　v0.6.1</footer>
 </main>
 <div id="chatDock" hidden>
  <div id="chatFloat" aria-live="polite" aria-label="最近のコメント"></div>
@@ -177,6 +185,6 @@
   <button id="iconClose" class="secondary" type="button">閉じる</button>
 </dialog>
 
-<script type="module" src="app.js?v=0.6.0"></script>
+<script type="module" src="app.js?v=0.6.1"></script>
 </body>
 </html>

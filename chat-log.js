@@ -17,3 +17,14 @@ $('returnGame').onclick=e=>{
   try{sessionStorage.setItem('sugoroku-log-return',JSON.stringify(session));}catch{}
   location.replace('index.html?return=log');
 };
+
+// Room-wide suspension returns log viewers to the main page as well.
+async function checkSuspension(){
+ if(!session)return;
+ try{const r=await fetch(API+'/api/resume',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(session)});const d=await r.json();
+ if(r.ok&&d.ok&&Number(d.state.pauseRevision||0)!==Number(session.pauseRevision||0)){
+  sessionStorage.setItem('kagariso-sugoroku-session-v040',JSON.stringify(session));
+  location.replace('index.html');
+ }}catch{}
+}
+if(session){checkSuspension();setInterval(checkSuspension,2500);}
