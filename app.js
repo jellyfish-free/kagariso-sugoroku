@@ -1,5 +1,5 @@
-import {presets,iconSrc} from './icons.js?v=0.3.0';
-import {courses,categories,createGame,roll,advance,migrateJourney,resolveTopic} from './engine.js?v=0.3.0';
+import {presets,iconSrc} from './icons.js?v=0.3.1';
+import {courses,categories,createGame,roll,advance,migrateJourney,resolveTopic} from './engine.js?v=0.3.1';
 import {drawTopic} from './topics.js';
 const $=id=>document.getElementById(id), key='kagariso-sugoroku-v010', palette=['#a94e45','#3f7663','#426f99','#8861a0','#9c6c31','#546061','#a14e7d','#4f777e','#796d3d','#61519a'];let state=null,busy=false;
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};

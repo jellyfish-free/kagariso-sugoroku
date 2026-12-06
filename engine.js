@@ -1,4 +1,4 @@
-import {drawTopic} from './topics.js?v=0.3.0';
+import {drawTopic} from './topics.js?v=0.3.1';
 export const courses = [[20,'ちょっとそこまで'],[50,'気ままなお散歩'],[100,'寄り道のつもりが'],[200,'とんだ珍道中'],[300,'まだ帰れそうにない'],[500,'帰り道を忘れた'],[666,'帰れずの六百六十六歩']];
 export const categories=[{name:'親睦・自己紹介',icon:'💬',weight:25},{name:'シチュエーション',icon:'🎭',weight:25},{name:'変身・言動変化',icon:'🐾',weight:20},{name:'特殊・巻き込み',icon:'🤝',weight:15},{name:'理不尽',icon:'💥',weight:10},{name:'ラッキー',icon:'🍀',weight:5}];
 export function createGame(room,names,length,random=Math.random){room=room.trim();names=names.map(x=>x.trim()).filter(Boolean);if(!room||names.length<2||names.length>10||new Set(names).size!==names.length||names.some(x=>x.length>40)||!Number.isInteger(length)||length<10||length>666)throw Error('合言葉、重複のない参加者名（2〜10人、各40文字以内）、マス数を確認してください。');let board=Array.from({length:length-1},()=>{let v=random()*100;return categories.findIndex(c=>(v-=c.weight)<0)});return {version:1,room,length,board,players:names.map((name,id)=>({id,name,pos:0,rank:null})),turn:0,phase:'roll',die:null,from:0,topic:null,journey:[],journeyPartial:false};}
