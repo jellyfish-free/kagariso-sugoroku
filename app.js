@@ -1,5 +1,5 @@
-import {presets,iconSrc} from './icons.js?v=0.6.2';
-import {courses,categories} from './engine.js?v=0.6.2';
+import {presets,iconSrc} from './icons.js?v=0.6.3';
+import {courses,categories} from './engine.js?v=0.6.3';
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
@@ -460,7 +460,7 @@ async function animateJourney(entries){
 let chatTimer=0, chatCursor=0, chatRoom='', chatPending=false, chatSending=false, chatNonce=null;
 function hideChat(){clearInterval(chatTimer);chatTimer=0;chatRoom='';chatCursor=0;$('chatFloat').replaceChildren();$('chatDock').hidden=true;document.body.classList.remove('chat-open');}
 function showChat(){const key=JSON.stringify([session.passphrase,session.name,state.createdAt]);if(key===chatRoom)return;hideChat();chatRoom=key;$('chatName').textContent=session.name;$('chatDock').hidden=false;document.body.classList.add('chat-open');chatTimer=setInterval(pollChat,3000);pollChat();}
-function addChat(messages){for(const m of messages){if(m.id<=chatCursor)continue;chatCursor=m.id;const line=el('div','chat-line');line.append(el('b','',m.name+'：'),document.createTextNode(m.message));$('chatFloat').append(line);while($('chatFloat').children.length>5)$('chatFloat').firstChild.remove();setTimeout(()=>line.remove(),10000);}}
+function addChat(messages){const box=$('chatFloat');let changed=false;for(const m of messages){if(m.id<=chatCursor)continue;chatCursor=m.id;const line=el('div','chat-line');line.append(el('b','',m.name+'：'),document.createTextNode(m.message));box.append(line);while(box.children.length>5)box.firstChild.remove();changed=true;}if(changed)box.scrollTop=box.scrollHeight;}
 async function pollChat(){if(!session||!chatRoom||chatPending)return;chatPending=true;const room=chatRoom;try{const r=await api('/api/chat',{method:'POST',body:{...session,after:chatCursor}});if(room===chatRoom){addChat(r.messages);$('chatError').textContent='';}}catch(e){if(room===chatRoom)$('chatError').textContent=e.message;}finally{chatPending=false;}}
 $('chatForm').onsubmit=async e=>{e.preventDefault();if(!session||chatSending)return;const input=$('chatInput'),message=input.value.trim();if(!message)return;const room=chatRoom;chatSending=true;$('chatSend').disabled=true;chatNonce??=crypto.randomUUID();try{const r=await api('/api/chat',{method:'POST',body:{...session,message,nonce:chatNonce,after:chatCursor}});if(room===chatRoom){addChat(r.messages);if(input.value.trim()===message)input.value='';$('chatError').textContent='';}chatNonce=null;}catch(e){$('chatError').textContent=e.message;}finally{chatSending=false;$('chatSend').disabled=false;}};
 $('chatInput').addEventListener('input',()=>{if(!chatSending)chatNonce=null;});
