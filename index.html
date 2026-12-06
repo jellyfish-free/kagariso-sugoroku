@@ -2,9 +2,9 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>どうしてこうなった！</title>
-  <link rel="stylesheet" href="style.css?v=0.6.4">
+  <link rel="stylesheet" href="style.css?v=0.7.0">
 </head>
 <body>
 <script>
@@ -140,11 +140,11 @@
     <p>保存中の合言葉は上書きできません。全員ゴール・全員脱退・ホストによるルーム終了の場合のみ、新規作成できます。</p>
   </details>
 
-  <footer>神狩荘　｜　v0.6.4</footer>
+  <footer>神狩荘　｜　v0.7.0</footer>
 </main>
 <div id="chatDock" hidden>
  <div id="chatFloat" aria-live="polite" aria-label="最近のコメント"></div>
- <form id="chatForm"><span id="chatName"></span><input id="chatInput" maxlength="500" placeholder="コメントを入力…" autocomplete="off" aria-label="コメント"><button id="chatSend">送信</button><button id="chatLog" type="button">ログ</button></form>
+ <form id="chatForm"><span id="chatName"></span><input id="chatInput" enterkeyhint="send" maxlength="500" placeholder="コメントを入力…" autocomplete="off" aria-label="コメント"><button id="chatSend" type="submit">送信</button><button id="chatLog" type="button">ログ</button></form>
  <div id="chatError" role="status"></div>
 </div>
 
@@ -186,6 +186,6 @@
   <button id="iconClose" class="secondary" type="button">閉じる</button>
 </dialog>
 
-<script type="module" src="app.js?v=0.6.4"></script>
+<script type="module" src="app.js?v=0.7.0"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import {drawTopic} from './topics.js?v=0.6.4';
+import {drawTopic} from './topics.js?v=0.7.0';
 export const courses = [[20,'ちょっとそこまで'],[50,'気ままなお散歩'],[100,'寄り道のつもりが'],[200,'とんだ珍道中'],[300,'まだ帰れそうにない'],[500,'帰り道を忘れた'],[666,'帰れずの六百六十六歩']];
 export const categories=[{name:'親睦・自己紹介',icon:'💬',weight:25},{name:'シチュエーション',icon:'🎭',weight:25},{name:'変身・言動変化',icon:'🐾',weight:20},{name:'特殊・巻き込み',icon:'🤝',weight:15},{name:'理不尽',icon:'💥',weight:10},{name:'ラッキー',icon:'🍀',weight:5}];
 

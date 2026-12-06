@@ -132,3 +132,35 @@ body.chat-open main{padding-bottom:110px}#chatDock{position:fixed;bottom:0;left:
 
 /* Compact board; pieces stay readable even on narrow phones. */
 @media(max-width:420px){#board{gap:16px 12px;padding:3px}.board-wrap{padding:6px}.tile{padding:3px}.piece{padding:0}.piece .avatar,.piece .text-avatar{width:40px;height:40px}.path-link.right,.path-link.left{width:12px;font-size:12px}.path-link.down{height:16px;font-size:12px}}
+
+/* v0.7.0: mobile layout and keyboard-safe chat */
+.summary,.split-row{grid-template-columns:minmax(0,1fr);min-width:0}
+.summary>div,.split-row>div,.panel,.button-row{min-width:0}
+.summary>div:first-child{overflow-wrap:anywhere}
+.summary h2{word-break:normal;line-height:1.4}
+.summary>.button-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;justify-content:stretch}
+.summary>.button-row button{width:100%;min-width:0;white-space:normal;font-size:13px;min-height:44px;padding:8px 5px;line-height:1.35}
+#chatDock{bottom:var(--keyboard-offset,0px);padding:0 8px max(4px,env(safe-area-inset-bottom))}
+#chatForm{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;width:100%;min-width:0;padding:7px}
+#chatForm input{width:100%;min-width:0;font-size:16px!important;line-height:1.4;min-height:44px;padding:9px 8px}
+#chatForm button,#finishDialog #chatForm button{min-height:44px;min-width:44px;padding:8px 10px;font-size:14px;touch-action:manipulation}
+#chatName{display:none}
+#chatFloat{max-height:min(22dvh,190px);background:#fffdfbe8;border-radius:10px;padding:6px 9px;margin-bottom:4px;box-shadow:0 1px 4px #51463e20}
+.chat-line{font-size:13px;color:var(--ink);font-weight:500;text-shadow:none;line-height:1.45}
+.chat-line b{color:#79552e;font-weight:700}
+body.chat-open main{padding-bottom:var(--chat-space,220px)}
+#finishDialog{min-width:0;max-width:calc(100% - 16px);padding:18px 14px;max-height:calc(var(--visible-height,100dvh) - 16px)}
+#finishDialog #chatDock{position:sticky;bottom:0;background:#fffdfb;margin:12px 0 0;padding:4px 0;max-width:100%}
+#finishDialog #chatFloat{max-height:min(22dvh,180px)}
+body.keyboard-open #chatFloat{max-height:min(16dvh,100px)}
+body.keyboard-open #finishDialog #chatFloat{max-height:70px}
+body.keyboard-open #finishDialog{top:var(--viewport-top,0px);bottom:auto;margin:8px auto}
+.log-toolbar{flex-wrap:wrap}.log-toolbar button{min-height:44px;flex:1 1 auto}
+@media(min-width:650px){.summary,.split-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.summary>.button-row{align-self:start}}
+@media(max-width:520px){
+ main{padding:10px}header{padding:12px 0}header h1{font-size:clamp(22px,6.5vw,32px)}header p{font-size:13px}.dice-art{font-size:34px}
+ .panel{padding:12px}.summary h2{font-size:17px}.players{grid-template-columns:repeat(2,minmax(0,1fr))}.player{padding:6px;gap:4px}.player .avatar{width:25px;height:25px}.player-heading{gap:3px}.player-status{font-size:10px;white-space:normal}.player .role{font-size:10px}
+ .board-wrap{padding:6px}.host-grid{gap:4px}.host-grid label{margin:8px 0}
+ #finishDialog.credits-mode{padding:10px}.credits-controls{flex-wrap:wrap}.credits-controls select{font-size:16px}
+ #chatForm button,#finishDialog #chatForm button{padding:8px 9px}#chatFloat{max-height:min(21dvh,150px)}
+}
