@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>どうしてこうなった！</title>
-  <link rel="stylesheet" href="style.css?v=0.4.4">
+  <link rel="stylesheet" href="style.css?v=0.4.5">
 </head>
 <body>
 <script>
@@ -58,10 +58,10 @@
     </div>
     <p class="muted">参加者がそろったら、ホストが開始します。</p>
     <div id="lobbyPlayers" class="players"></div>
+    <button id="startGame" type="button" hidden>ゲーム開始</button>
     <details id="hostLobbyActions" class="subpanel" hidden>
       <summary>ホスト操作</summary>
       <div class="button-row">
-        <button id="startGame" type="button">ゲーム開始</button>
         <button id="closeRoom" class="secondary" type="button">ルーム終了</button>
       </div>
     </details>
@@ -110,7 +110,9 @@
         <label>新しいホスト<select id="hostTransferTarget"></select></label>
       </div>
       <div class="button-row wrap">
-        <button id="hostSkip" class="secondary" type="button">対象のターンを飛ばす</button>
+        <button id="hostSkip" class="secondary" type="button">1ターンだけ飛ばす</button>
+        <button id="hostAway" class="secondary" type="button">一時離席にする</button>
+        <button id="hostReturn" class="secondary" type="button">プレイに復帰させる</button>
         <button id="hostKick" class="secondary" type="button">対象を退出させる</button>
         <button id="hostTransfer" class="secondary" type="button">ホスト権限を譲渡</button>
       </div>
@@ -126,7 +128,7 @@
     <p>ホストは途中抜けへの対応として、ターン飛ばし・強制退出・ホスト権限譲渡ができます。</p>
   </details>
 
-  <footer>神狩荘　｜　v0.4.4</footer>
+  <footer>神狩荘　｜　v0.4.5</footer>
 </main>
 <div id="chatDock" hidden>
  <div id="chatFloat" aria-live="polite" aria-label="最近のコメント"></div>
@@ -172,6 +174,6 @@
   <button id="iconClose" class="secondary" type="button">閉じる</button>
 </dialog>
 
-<script type="module" src="app.js?v=0.4.4"></script>
+<script type="module" src="app.js?v=0.4.5"></script>
 </body>
 </html>
