@@ -1,4 +1,4 @@
-import {drawTopic} from './topics.js?v=0.6.1';
+import {drawTopic} from './topics.js?v=0.6.2';
 export const courses = [[20,'ちょっとそこまで'],[50,'気ままなお散歩'],[100,'寄り道のつもりが'],[200,'とんだ珍道中'],[300,'まだ帰れそうにない'],[500,'帰り道を忘れた'],[666,'帰れずの六百六十六歩']];
 export const categories=[{name:'親睦・自己紹介',icon:'💬',weight:25},{name:'シチュエーション',icon:'🎭',weight:25},{name:'変身・言動変化',icon:'🐾',weight:20},{name:'特殊・巻き込み',icon:'🤝',weight:15},{name:'理不尽',icon:'💥',weight:10},{name:'ラッキー',icon:'🍀',weight:5}];
 
@@ -79,6 +79,36 @@ const moves={
  'mishap-008':{skip:1},
  'mishap-009':{skip:1},
  'mishap-010':{move:-2},
+ 'mishap-011':{move:-1},
+ 'mishap-012':{move:-2},
+ 'mishap-015':{move:-3},
+ 'mishap-016':{skip:1},
+ 'mishap-018':{move:-1},
+ 'mishap-021':{move:-1},
+ 'mishap-023':{move:-2},
+ 'mishap-027':{skip:1},
+ 'mishap-029':{move:-2},
+ 'mishap-037':{move:-1},
+ 'mishap-061':{move:-2},
+ 'mishap-063':{move:-2},
+ 'mishap-065':{move:-3},
+ 'mishap-067':{move:-2},
+ 'mishap-069':{move:-1},
+ 'mishap-071':{move:-3},
+ 'mishap-073':{move:-2},
+ 'mishap-075':{move:-1},
+ 'mishap-077':{skip:1},
+ 'mishap-079':{move:-2},
+ 'mishap-081':{move:-3},
+ 'mishap-083':{move:-2},
+ 'mishap-085':{move:-1},
+ 'mishap-087':{move:-1},
+ 'mishap-089':{move:-2},
+ 'mishap-091':{skip:1},
+ 'mishap-093':{move:-2},
+ 'mishap-095':{move:-1},
+ 'mishap-097':{move:-1},
+ 'mishap-099':{skip:1},
  'lucky-001':{again:true},
  'lucky-002':{move:2},
  'lucky-003':{move:3},
@@ -166,6 +196,7 @@ export function selectNextTurn(s){
 export function recordJourney(s){
  const p=s.players[s.turn];
  (s.journey??=[]).push({
+  created_at:Date.now(),
   name:p.name,
   playerId:p.id,
   from:s.from,
