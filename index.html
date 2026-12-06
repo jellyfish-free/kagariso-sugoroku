@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>どうしてこうなった！</title>
-  <link rel="stylesheet" href="style.css?v=0.4.2">
+  <link rel="stylesheet" href="style.css?v=0.4.3">
 </head>
 <body>
 <script>
@@ -21,23 +21,23 @@
 
   <section id="setup" class="panel">
     <h2>入室・ルーム作成</h2>
-    <p class="muted">v0.4.2：Cloudflare Worker 連携前提のオンライン試作版です。</p>
+    <p class="muted">合言葉と名前を入力して遊びましょう。</p>
     <div class="tabs" role="tablist" aria-label="入室方法">
       <button id="tabCreate" class="tab active" type="button">新しく作る</button>
       <button id="tabJoin" class="tab" type="button">参加する</button>
     </div>
 
     <form id="createForm" class="stack-form">
-      <label>合言葉<input id="createRoom" required maxlength="60" autocomplete="off" placeholder="年越しすごろく"></label>
-      <label>あなたの名前<input id="createName" required maxlength="40" autocomplete="off" placeholder="仮屋"></label>
+      <label>合言葉<input id="createRoom" required maxlength="60" autocomplete="off"></label>
+      <label>あなたの名前<input id="createName" required maxlength="40" autocomplete="off"></label>
       <label>コース<select id="course"></select></label>
       <label id="customLabel" hidden>マス数（10〜666）<input type="number" id="custom" min="10" max="666" value="100"></label>
       <button>ルームを作る</button>
     </form>
 
     <form id="joinForm" class="stack-form" hidden>
-      <label>合言葉<input id="joinRoom" required maxlength="60" autocomplete="off" placeholder="年越しすごろく"></label>
-      <label>あなたの名前<input id="joinName" required maxlength="40" autocomplete="off" placeholder="仮屋"></label>
+      <label>合言葉<input id="joinRoom" required maxlength="60" autocomplete="off"></label>
+      <label>あなたの名前<input id="joinName" required maxlength="40" autocomplete="off"></label>
       <button>参加する</button>
     </form>
 
@@ -58,13 +58,13 @@
     </div>
     <p class="muted">参加者がそろったら、ホストが開始します。</p>
     <div id="lobbyPlayers" class="players"></div>
-    <section id="hostLobbyActions" class="subpanel" hidden>
-      <h3>ホスト操作</h3>
+    <details id="hostLobbyActions" class="subpanel" hidden>
+      <summary>ホスト操作</summary>
       <div class="button-row">
         <button id="startGame" type="button">ゲーム開始</button>
         <button id="closeRoom" class="secondary" type="button">ルーム終了</button>
       </div>
-    </section>
+    </details>
     <p id="lobbyNotice" role="status"></p>
   </section>
 
@@ -103,8 +103,8 @@
       <p id="notice" role="status"></p>
     </section>
 
-    <section id="hostGameActions" class="panel" hidden>
-      <h3>ホスト操作</h3>
+    <details id="hostGameActions" class="panel" hidden>
+      <summary>ホスト操作</summary>
       <div class="host-grid">
         <label>対象参加者<select id="hostTarget"></select></label>
         <label>新しいホスト<select id="hostTransferTarget"></select></label>
@@ -116,18 +116,17 @@
       </div>
       <p class="mini-note">※ 途中抜けが出た時の進行補助用です。</p>
       <p id="hostNotice" role="status"></p>
-    </section>
+    </details>
   </section>
 
   <details class="panel">
-    <summary>遊び方・v0.4.2について</summary>
+    <summary>遊び方</summary>
     <p>個別に入室して遊ぶオンライン版です。合言葉でルームに入り、ホストが開始するとゲームが始まります。</p>
     <p>サイコロは自分のターンの時だけ振れます。お題は参加者ごと・カテゴリーごとに一巡するまで重複しません。</p>
     <p>ホストは途中抜けへの対応として、ターン飛ばし・強制退出・ホスト権限譲渡ができます。</p>
-    <p>Cloudflare Worker と D1 を使う前提です。GitHub Pages 側にはこの一式を置き、Worker URL を <code>window.SUGOROKU_API_BASE</code> に設定してください。</p>
   </details>
 
-  <footer>神狩荘　｜　v0.4.2</footer>
+  <footer>神狩荘　｜　v0.4.3</footer>
 </main>
 <div id="chatDock" hidden>
  <div id="chatFloat" aria-live="polite" aria-label="最近のコメント"></div>
@@ -173,6 +172,6 @@
   <button id="iconClose" class="secondary" type="button">閉じる</button>
 </dialog>
 
-<script type="module" src="app.js?v=0.4.2"></script>
+<script type="module" src="app.js?v=0.4.3"></script>
 </body>
 </html>

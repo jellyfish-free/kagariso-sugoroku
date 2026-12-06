@@ -153,6 +153,8 @@ $('hostTransfer').onclick=()=>{const target=$('hostTransferTarget').value;if(tar
 function showSetup(){
   seenJourney=null; lastFocused=false; hideChat();
   $('setup').hidden=false;
+  for(const id of ['createRoom','createName','joinRoom','joinName']) $(id).value='';
+  for(const id of ['hostLobbyActions','hostGameActions']) $(id).open=false;
   $('lobby').hidden=true;
   $('game').hidden=true;
   if($('finishDialog').open)$('finishDialog').close(); document.body.append($('chatDock'));
@@ -179,6 +181,7 @@ function renderLobby(){
   $('lobbyCourseTitle').textContent=courseTitle(state.length);
   $('lobbyPlayers').replaceChildren(...state.players.map((p,i)=>playerCard(p,i,p.id===state.hostId,false)));
   $('hostLobbyActions').hidden=!isHost();
+  if(!isHost()) $('hostLobbyActions').open=false;
   $('lobbyNotice').textContent=isHost() ? '参加者が2人以上そろったら開始できます。' : 'ホストの開始を待っています。';
 }
 
@@ -263,6 +266,7 @@ function renderGame(){
   $('copy').disabled=busy;
   $('notice').textContent=state.phase==='roll' && !isMyTurn() ? `${current?.name || ''}が操作中です。` : '';
   $('hostGameActions').hidden=!isHost();
+  if(!isHost()) $('hostGameActions').open=false;
   if(isHost()) updateHostSelectors();
   if(me && !lastFocused){focus(me.pos);lastFocused=true;}
   if(state.phase==='finished'){if(!$('finishDialog').open)focus(state.length);showFinish();}
