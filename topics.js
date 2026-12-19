@@ -1,23 +1,15 @@
-import friendship from './data/friendship.js?v=0.7.1';
-import scenario from './data/scenario.js?v=0.7.1';
-import transformation from './data/transformation.js?v=0.7.1';
-import interaction from './data/interaction.js?v=0.7.1';
-import mishap from './data/mishap.js?v=0.7.1';
-import lucky from './data/lucky.js?v=0.7.1';
-export const pools=[friendship,scenario,transformation,interaction,mishap,lucky];
-export function drawTopic(player,category,random=Math.random){
- const pool=pools[category];
- player.history??={};
- player.lastTopics??={};
- let used=player.history[category]??=[];
- let available=pool.filter(t=>!used.includes(t.id));
- if(!available.length){
-  used=player.history[category]=[];
-  available=pool.filter(t=>t.id!==player.lastTopics[category]);
-  if(!available.length)available=pool;
- }
- const topic=available[Math.floor(random()*available.length)];
- used.push(topic.id);
- player.lastTopics[category]=topic.id;
- return {...topic,category};
+const topicFiles=['friendship','scenario','transformation','interaction','mishap','lucky','adult'];
+const cache=new Map();
+export async function loadTopicPool(category){
+ const name=topicFiles[category];
+ if(!name)throw Error('お題カテゴリーが不正です。');
+ const saved=cache.get(category),now=Date.now();
+ if(saved&&now-saved.at<60000)return saved.pool;
+ const url=new URL('./data/'+name+'.json',import.meta.url);
+ url.searchParams.set('v',String(Math.floor(now/60000)));
+ const response=await fetch(url);
+ if(!response.ok)throw Error('お題データを読み込めません。');
+ const pool=await response.json();
+ if(!Array.isArray(pool)||!pool.length)throw Error('お題データが不正です。');
+ cache.set(category,{at:now,pool});return pool;
 }

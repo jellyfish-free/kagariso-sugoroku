@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>どうしてこうなった！</title>
-  <link rel="stylesheet" href="style.css?v=0.7.1">
+  <link rel="stylesheet" href="style.css?v=0.8.1">
 </head>
 <body>
 <script>
@@ -32,6 +32,8 @@
       <label>あなたの名前<input id="createName" required maxlength="40" autocomplete="off"></label>
       <label>コース<select id="course"></select></label>
       <label id="customLabel" hidden>マス数（10〜666）<input type="number" id="custom" min="10" max="666" value="100"></label>
+      <label>下ネタ設定<select id="adultMode"><option value="off" selected>オフ（通常のお題のみ）</option><option value="on">オン（通常＋下ネタ）</option><option value="only">特化（下ネタのみ）</option></select></label>
+      <p class="mini-note" id="adultSetupNote" hidden>成人キャラクター向け。参加者同士の了解の上で、苦手なお題はパスできます。</p>
       <button>ルームを作る</button>
     </form>
 
@@ -50,7 +52,7 @@
     <div class="summary split-row">
       <div>
         <small id="lobbyRoomTitle"></small>
-        <h2 id="lobbyCourseTitle"></h2>
+        <h2 id="lobbyCourseTitle"></h2><p id="lobbyAdultMode" class="mode-line"></p>
       </div>
       <div class="button-row">
         <button id="suspendLobby" class="secondary compact" type="button">保存して終了（退室）</button>
@@ -77,7 +79,7 @@
     <div class="panel summary">
       <div>
         <small id="roomTitle"></small>
-        <h2 id="courseTitle"></h2>
+        <h2 id="courseTitle"></h2><p id="gameAdultMode" class="mode-line"></p>
       </div>
       <div class="button-row right-wrap">
         <button id="selfAway" class="secondary compact" type="button">一時離席</button>
@@ -102,6 +104,8 @@
       <div id="topic" class="topic" hidden>
         <small id="topicCategory"></small>
         <p id="topicText"></p>
+        <p id="rollNotes" class="roll-notes" hidden></p>
+        <div id="adultDecision" hidden></div>
       </div>
       <div class="button-row center">
         <button id="roll" type="button">サイコロを振る</button>
@@ -132,6 +136,7 @@
 
   <details class="panel">
     <summary>遊び方</summary>
+    <p>下ネタ設定：オフは従来通り、オンは約20％が下ネタマス、特化はすべて下ネタマスです。成人キャラクター向けのお題は無理に答える必要はありません。選択・条件付きの効果は手番の人が結果を確定し、移動や休みは自動で反映されます。</p>
     <p>ログでは会話と、サイコロの出目・止まったマス・お題・移動効果を確認できます。理不尽マスでは1〜3マス戻る、1回休みなどの不運が起こる場合があります。</p>
     <p>2〜15人で個別に入室して遊ぶオンライン版です。合言葉でルームに入り、ホストが開始するとゲームが始まります。</p>
     <p>サイコロは自分のターンの時だけ振れます。お題は参加者ごと・カテゴリーごとに一巡するまで重複しません。</p>
@@ -142,7 +147,7 @@
     <p>保存中の合言葉は上書きできません。全員ゴール・全員脱退・ホストによるルーム終了の場合のみ、新規作成できます。</p>
   </details>
 
-  <footer>神狩荘　｜　v0.7.1</footer>
+  <footer>神狩荘　｜　v0.8.1</footer>
 </main>
 <div id="chatDock" hidden>
  <div id="chatFloat" aria-live="polite" aria-label="最近のコメント"></div>
@@ -188,6 +193,6 @@
   <button id="iconClose" class="secondary" type="button">閉じる</button>
 </dialog>
 
-<script type="module" src="app.js?v=0.7.1"></script>
+<script type="module" src="app.js?v=0.8.1"></script>
 </body>
 </html>

@@ -133,7 +133,7 @@ body.chat-open main{padding-bottom:110px}#chatDock{position:fixed;bottom:0;left:
 /* Compact board; pieces stay readable even on narrow phones. */
 @media(max-width:420px){#board{gap:16px 12px;padding:3px}.board-wrap{padding:6px}.tile{padding:3px}.piece{padding:0}.piece .avatar,.piece .text-avatar{width:40px;height:40px}.path-link.right,.path-link.left{width:12px;font-size:12px}.path-link.down{height:16px;font-size:12px}}
 
-/* v0.7.1: mobile layout and keyboard-safe chat */
+/* v0.8.1: mobile layout and keyboard-safe chat */
 .summary,.split-row{grid-template-columns:minmax(0,1fr);min-width:0}
 .summary>div,.split-row>div,.panel,.button-row{min-width:0}
 .summary>div:first-child{overflow-wrap:anywhere}
@@ -177,3 +177,9 @@ body.keyboard-open #finishDialog{top:var(--viewport-top,0px);bottom:auto;margin:
  .pieces.crowded{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
  .pieces.crowded .avatar,.pieces.crowded .text-avatar{width:26px;height:26px}
 }
+
+.cat6{background:#f2e2eb;border-color:#d9b9d1}
+.mode-line{margin:4px 0;font-size:12px;color:#805a78;font-weight:700}
+.roll-notes{white-space:pre-wrap;font-size:13px;color:#79552e;background:#f7efe2;padding:8px;border-radius:8px}
+#adultDecision{border-top:1px solid var(--line);margin-top:12px;padding-top:8px;text-align:left}
+#adultDecision .button-row button{flex:1 1 100px;min-height:44px;padding:10px 6px}
