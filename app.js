@@ -1,5 +1,6 @@
-import {presets,iconSrc} from './icons.js?v=0.8.1';
-import {courses,categories} from './engine.js?v=0.8.1';
+import {presets,iconSrc} from './icons.js?v=0.9.0';
+import {courses,categories} from './engine.js?v=0.9.0';
+import {loadTopicPool} from './topics.js?v=0.9.0';
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
@@ -159,6 +160,8 @@ async function leaveRoom(){
 
 $('selfAway').onclick=()=>{const me=selfPlayer();if(me)postAction(me.away?'selfReturn':'selfAway');};
 $('roll').onclick=()=>postAction('roll');
+$('keepDie').onclick=()=>postAction('roll',{choice:'keep'});
+$('rerollDie').onclick=()=>postAction('roll',{choice:'reroll'});
 $('next').onclick=()=>postAction('next');
 $('copy').onclick=copyTopic;
 $('hostTarget').onchange=updateHostSelectors;
@@ -207,12 +210,45 @@ function renderLobby(){
   $('resumeRoom').hidden=!isHost()||!state.roomSuspended;
   $('pauseLobby').hidden=!!state.roomSuspended;
   $('leaveLobby').hidden=!!state.roomSuspended;
-  $('startGame').disabled=state.players.length<2||busy;
+  const ready=!state.startRolesRequired||state.players.every(p=>p.initialRole);
+  $('startGame').disabled=state.players.length<2||busy||!ready;
+  renderRoulette();
   $('hostLobbyActions').hidden=!isHost();
   if(!isHost()) $('hostLobbyActions').open=false;
-  $('lobbyNotice').textContent=state.roomSuspended?'保存済みのゲームです。':isHost() ? '参加者が2人以上そろったら開始できます。' : 'ホストの開始を待っています。';
+  $('lobbyNotice').textContent=!state.roomSuspended&&!ready?'全員の役柄が決まるまでお待ちください。':state.roomSuspended?'保存済みのゲームです。':isHost() ? '参加者が2人以上そろったら開始できます。' : 'ホストの開始を待っています。';
 }
 
+
+let roleSpinning=false;
+function renderRoulette(){
+ const box=$('roleRoulette'),me=selfPlayer();
+ box.hidden=state.roomSuspended||state.started||!state.startRolesRequired;
+ if(box.hidden)return;
+ const count=state.players.filter(p=>p.initialRole).length;
+ $('rouletteProgress').textContent='役柄決定 '+count+' / '+state.players.length+'人';
+ $('spinRole').disabled=roleSpinning||busy||!!me?.initialRole;
+ $('spinRole').textContent=me?.initialRole?'役柄決定済み':'ルーレットを回す';
+ if(roleSpinning)return;
+ const r=me?.roles?.[0];
+ $('rouletteReel').textContent=r?.name||'役柄は何かな？';
+ $('rouletteDescription').textContent=r?.text||'';
+ $('rouletteNotice').textContent=me?.initialRole?'解除・上書きまで、この役柄で過ごします。':'一度だけ回せます。';
+}
+$('spinRole').onclick=async()=>{
+ if(roleSpinning||busy||selfPlayer()?.initialRole)return;
+ const current=session;roleSpinning=true;renderRoulette();
+ const wheel=$('rouletteWheel');wheel.classList.add('spinning');
+ const samples=['三流ホスト','風紀委員長','深読み探偵','赤い糸の配達員','恋愛ポエマー','煩悩を食べる獣'];
+ let names=samples;
+ loadTopicPool(10).then(pool=>{names=pool.map(x=>x.name);}).catch(()=>{});
+ let i=0;
+ const ticker=setInterval(()=>{$('rouletteReel').textContent=names[i++%names.length];},100);
+ try{
+  await new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?250:1600));
+  if(session!==current||!state||state.started)return;
+  const ok=await postAction('initialRole');if(!ok)$('rouletteNotice').textContent='取得できませんでした。もう一度お試しください。';
+ }finally{clearInterval(ticker);wheel.classList.remove('spinning');roleSpinning=false;if(session===current&&state)renderRoulette();}
+};
 function boardSignature(){return `${state.length}:${state.board.join(',')}`;}
 function buildBoard(){
   if(lastBoardSignature===boardSignature()) return;
@@ -293,7 +329,10 @@ function renderGame(){
   $('topicText').textContent=state.topic?.text || '';
   $('rollNotes').textContent=(state.rollNotes||[]).join('\n');$('rollNotes').hidden=!(state.rollNotes||[]).length;
   renderAdultDecision();
-  $('roll').hidden=state.phase!=='roll';
+  const offer=state.offerDie;
+  $('rerollChoice').hidden=!(offer&&state.phase==='roll'&&isMyTurn());
+  if(offer&&state.phase==='roll'){const face=['','⚀','⚁','⚂','⚃','⚄','⚅'][offer.value];$('die').textContent=face;$('result').textContent='出目 '+offer.value+'：採用するか振り直すか選択中';}
+  $('roll').hidden=state.phase!=='roll'||!!offer;
   $('roll').disabled=!(isMyTurn() && !busy);
   $('roll').textContent=isMyTurn() ? 'サイコロを振る' : '他の人のターンです';
   $('next').hidden=state.phase!=='result';
@@ -362,12 +401,15 @@ function playerCard(p,i,isHostFlag,isCurrentFlag){
   const meta=el('span','meta');
   const heading=el('span','player-heading');
   heading.append(el('strong','',p.name));
+  for(const t of p.titles||[])heading.append(el('span','title-chip',t));
   const status=p.rank!=null?'ゴール済み':p.away?'離席中':p.hostSkipOnce||p.skip>0?'次の手番休み':state.phase!=='paused'&&isCurrentFlag?'手番中':'参加中';
   heading.append(el('span','player-status '+(p.away?'away-status':status==='次の手番休み'?'skip-status':status==='手番中'?'turn-status':''),status));
   b.classList.toggle('player-away',!!p.away&&p.rank==null);
   meta.append(heading,el('span','role',`${p.rank?`${p.rank}位`:`${p.pos}マス`} ${isHostFlag?'／ホスト':''}`.trim()));
-  const m=p.adultMods||{};const labels=[m.bonus?'出目＋'+m.bonus:'',m.half?'出目半分':'',m.double?'2回振る':'',m.shield?'不運無効':'',m.backShield?'後退無効':'',m.parity?'偶奇効果':'',m.rest5?'休み後＋'+m.rest5:'',m.link!==undefined?'連動中':''].filter(Boolean);
+  const m=p.adultMods||{};const labels=[m.bonus?'出目＋'+m.bonus:'',m.half?'出目半分':'',m.double?'2回振る':'',m.shield?'不運無効':'',m.backShield?'後退無効':'',m.parity?'偶奇効果':'',m.rest5?'休み後＋'+m.rest5:'',m.link!==undefined?'連動中':'',m.twice?'出目2倍':'',m.reroll?'振り直し':'',m.minus2?'出目−2':'',m.reverse?'後退反転':'',m.skipShield?'足止め無効':''].filter(Boolean);
   if(labels.length)meta.append(el('span','role',labels.join('／')));
+  for(const r of p.roles||[])meta.append(el('span','role-chip','🎭 '+r.name));
+  if(state.startRolesRequired&&!state.started)meta.append(el('span','role',p.initialRole?'役柄決定済み':'ルーレット待ち'));
   b.append(avatar(p),meta);
   b.onclick=()=>{if(state.started)focus(p.pos);};
   return b;
@@ -382,7 +424,7 @@ function avatar(p){
   return img;
 }
 function rankName(p){const n=el('span','rank-name');n.append(avatar(p),el('span','',p.name));return n;}
-function renderEffects(){const b=$('effects');b.replaceChildren();b.hidden=!(state.effects||[]).length;if(!b.hidden){b.append(el('strong','','継続中のお題'));for(const e of state.effects)b.append(el('p','',`${state.players.find(p=>p.id===e.owner)?.name || ''}：${e.text}`));}}
+function renderEffects(){const b=$('effects');b.replaceChildren();const roles=state.players.flatMap(p=>(p.roles||[]).map(r=>({p,r})));b.hidden=!(state.effects||[]).length&&!roles.length;if(!b.hidden){b.append(el('strong','','継続中のお題・役柄'));for(const e of state.effects||[])b.append(el('p','',`${state.players.find(p=>p.id===e.owner)?.name || ''}：${e.text}`));for(const {p,r} of roles)b.append(el('p','',p.name+'：'+r.name+'／'+r.text+'（'+(r.until==='lasting'?'解除・上書きまで':r.until==='roll'?'次のサイコロまで':(state.players.find(x=>x.id===r.owner)?.name||p.name)+'の次の手番まで')+'）'));}}
 
 function updateHostSelectors(){
   const me=selfPlayer();
@@ -458,6 +500,17 @@ function showFinish(){
     li.append(el('span','rank-number',p.rank+'位'), rankName(p), el('span','rank-mark',p.rank===1?'🏆':p.rank===2?'🥈':p.rank===3?'🥉':'✦'));
     list.append(li);
   }
+  const awards=$('titleAwardList');awards.replaceChildren();
+  const show=state.adultMode!=='off';
+  $('titleAwards').hidden=!show;
+  if(show)for(const p of [...state.players,...(state.departedTitles||[])]){
+   const card=el('article','award-card');card.append(el('strong','',p.name+(p.rank==null?'（脱退）':'')));
+   card.append(el('p','mini-note','最終称号：'+((p.titles||[]).map(x=>'【'+x+'】').join('')||'なし')));
+   const history=el('div','award-chips');
+   for(const t of p.titleHistory||[])history.append(el('span','title-chip',t));
+   if(!history.children.length)history.append(el('span','mini-note','獲得称号なし'));
+   card.append(history);awards.append(card);
+  }
   if(!dialog.open){dialog.append($('chatDock'));dialog.showModal(); startCredits();}
 }
 $('finishDialog').addEventListener('close',()=>document.body.append($('chatDock')));
@@ -516,7 +569,7 @@ async function animateJourney(entries){
 let chatTimer=0, chatCursor=0, chatRoom='', chatPending=false, chatSending=false, chatNonce=null;
 function hideChat(){clearInterval(chatTimer);chatTimer=0;chatRoom='';chatCursor=0;$('chatFloat').replaceChildren();$('chatDock').hidden=true;document.body.classList.remove('chat-open');}
 function showChat(){const key=JSON.stringify([session.passphrase,session.name,state.createdAt]);if(key===chatRoom)return;hideChat();chatRoom=key;$('chatName').textContent=session.name;$('chatDock').hidden=false;document.body.classList.add('chat-open');chatTimer=setInterval(pollChat,3000);pollChat();}
-function addChat(messages){const box=$('chatFloat');let changed=false;for(const m of messages){if(m.id<=chatCursor)continue;chatCursor=m.id;const line=el('div','chat-line');line.append(el('b','',m.name+'：'),document.createTextNode(m.message));box.append(line);while(box.children.length>5)box.firstChild.remove();changed=true;}if(changed)box.scrollTop=box.scrollHeight;}
+function addChat(messages){const box=$('chatFloat');let changed=false;for(const m of messages){if(m.id<=chatCursor)continue;chatCursor=m.id;const line=el('div','chat-line');line.append(el('b','',m.name));for(const t of m.titles||[])line.append(el('span','title-chip chat-title',t));line.append(document.createTextNode('：'+m.message));box.append(line);while(box.children.length>5)box.firstChild.remove();changed=true;}if(changed)box.scrollTop=box.scrollHeight;}
 async function pollChat(){if(!session||!chatRoom||chatPending)return;chatPending=true;const room=chatRoom;try{const r=await api('/api/chat',{method:'POST',body:{...session,after:chatCursor}});if(room===chatRoom){addChat(r.messages);$('chatError').textContent='';}}catch(e){if(room===chatRoom)$('chatError').textContent=e.message;}finally{chatPending=false;}}
 let chatComposing=false;
 $('chatInput').addEventListener('compositionstart',()=>chatComposing=true);
@@ -524,7 +577,7 @@ $('chatInput').addEventListener('compositionend',()=>chatComposing=false);
 $('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.isComposing||chatComposing||e.keyCode===229))e.preventDefault();});
 $('chatForm').onsubmit=async e=>{e.preventDefault();if(!session||chatSending||chatComposing)return;const input=$('chatInput'),message=input.value.trim();if(!message)return;const room=chatRoom;chatSending=true;$('chatSend').disabled=true;chatNonce??=crypto.randomUUID();try{const r=await api('/api/chat',{method:'POST',body:{...session,message,nonce:chatNonce,after:chatCursor}});if(room===chatRoom){addChat(r.messages);if(input.value.trim()===message)input.value='';$('chatError').textContent='';}chatNonce=null;}catch(e){$('chatError').textContent=e.message;}finally{chatSending=false;$('chatSend').disabled=false;}};
 $('chatInput').addEventListener('input',()=>{if(!chatSending)chatNonce=null;});
-$('chatLog').onclick=()=>{if(session){sessionStorage.setItem('sugoroku-log-session',JSON.stringify(session));window.open('chat-log.html?v=0.8.1','_blank');}};
+$('chatLog').onclick=()=>{if(session){sessionStorage.setItem('sugoroku-log-session',JSON.stringify(session));window.open('chat-log.html?v=0.9.0','_blank');}};
 
 // Keep the composer inside the visible viewport when a mobile keyboard opens.
 const chatDock=$('chatDock');

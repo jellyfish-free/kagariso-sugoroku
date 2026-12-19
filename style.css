@@ -133,7 +133,7 @@ body.chat-open main{padding-bottom:110px}#chatDock{position:fixed;bottom:0;left:
 /* Compact board; pieces stay readable even on narrow phones. */
 @media(max-width:420px){#board{gap:16px 12px;padding:3px}.board-wrap{padding:6px}.tile{padding:3px}.piece{padding:0}.piece .avatar,.piece .text-avatar{width:40px;height:40px}.path-link.right,.path-link.left{width:12px;font-size:12px}.path-link.down{height:16px;font-size:12px}}
 
-/* v0.8.1: mobile layout and keyboard-safe chat */
+/* v0.9.0: mobile layout and keyboard-safe chat */
 .summary,.split-row{grid-template-columns:minmax(0,1fr);min-width:0}
 .summary>div,.split-row>div,.panel,.button-row{min-width:0}
 .summary>div:first-child{overflow-wrap:anywhere}
@@ -183,3 +183,21 @@ body.keyboard-open #finishDialog{top:var(--viewport-top,0px);bottom:auto;margin:
 .roll-notes{white-space:pre-wrap;font-size:13px;color:#79552e;background:#f7efe2;padding:8px;border-radius:8px}
 #adultDecision{border-top:1px solid var(--line);margin-top:12px;padding-top:8px;text-align:left}
 #adultDecision .button-row button{flex:1 1 100px;min-height:44px;padding:10px 6px}
+
+.cat7{background:#faefd1;border-color:#ddba75}.cat8{background:#e1e9f7;border-color:#b3c2e0}
+.title-chip,.role-chip{display:inline-block;padding:2px 5px;border-radius:5px;font-size:10px;line-height:1.4;overflow-wrap:anywhere;max-width:100%;background:#f4e5c6;color:#74521f;border:1px solid #e7d1a5}
+.role-chip{background:#e4e8f5;color:#4d5c85;border-color:#c8d1ee}
+.chat-title{margin-left:4px;vertical-align:baseline}
+.roulette-panel{margin:12px 0;padding:14px;border:1px solid #e3c8d6;border-radius:14px;text-align:center;background:#fff6fa}
+.roulette-wheel-wrap{position:relative;width:140px;margin:0 auto 8px;padding-top:6px}
+.roulette-pointer{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:21px;color:#7e516c;z-index:2}
+.roulette-wheel{display:grid;place-items:center;width:140px;height:140px;border:5px solid #fff;border-radius:50%;box-shadow:0 2px 8px #73516a38;background:conic-gradient(#e9c4d8 0 45deg,#f7e2b4 45deg 90deg,#d9dfef 90deg 135deg,#dce8d8 135deg 180deg,#e9c4d8 180deg 225deg,#f7e2b4 225deg 270deg,#d9dfef 270deg 315deg,#dce8d8 315deg)}
+.roulette-wheel span{display:grid;place-items:center;background:#fffaf6;border-radius:50%;width:55px;height:55px;font-size:30px}
+.roulette-wheel.spinning{animation:role-spin .45s linear infinite}
+@keyframes role-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.roulette-wheel.spinning{animation:none}}
+.roulette-reel{font-size:20px;min-height:38px;font-weight:800;padding:8px;background:#fff;border-radius:8px;border:1px solid #dbc7d0}
+#rouletteDescription{font-size:14px;line-height:1.6}
+#titleAwards{margin:20px 0;text-align:left}
+.award-card{margin:8px 0;padding:10px;background:#faf3e6;border:1px solid #e4dac9;border-radius:10px;overflow-wrap:anywhere}
+.award-card p{margin:6px 0}.award-chips{display:flex;flex-wrap:wrap;gap:4px}.award-chips .title-chip{font-size:12px}

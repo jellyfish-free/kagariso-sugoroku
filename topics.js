@@ -1,4 +1,4 @@
-const topicFiles=['friendship','scenario','transformation','interaction','mishap','lucky','adult'];
+const topicFiles=['friendship','scenario','transformation','interaction','mishap','lucky','adult','title-events','role-events','titles','roles'];
 const cache=new Map();
 export async function loadTopicPool(category){
  const name=topicFiles[category];

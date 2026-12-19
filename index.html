@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>どうしてこうなった！</title>
-  <link rel="stylesheet" href="style.css?v=0.8.1">
+  <link rel="stylesheet" href="style.css?v=0.9.0">
 </head>
 <body>
 <script>
@@ -62,6 +62,15 @@
     <p id="lobbyIntro" class="muted">参加者がそろったら、ホストが開始します。</p>
     <p id="lobbyCount" class="player-count"></p>
     <div id="lobbyPlayers" class="players"></div>
+    <section id="roleRoulette" class="roulette-panel" hidden>
+      <h3>なりきりルーレット</h3>
+      <p id="rouletteProgress" class="muted"></p>
+      <div class="roulette-wheel-wrap"><div class="roulette-pointer" aria-hidden="true">▼</div><div id="rouletteWheel" class="roulette-wheel" aria-hidden="true"><span>🎭</span></div></div>
+      <div id="rouletteReel" class="roulette-reel" aria-live="polite">役柄は何かな？</div>
+      <p id="rouletteDescription"></p>
+      <button id="spinRole" type="button">ルーレットを回す</button>
+      <p id="rouletteNotice" class="muted" role="status"></p>
+    </section>
     <p id="suspendedNotice" class="muted" hidden>ゲーム中断中。進行状況は保存されています。ホストが再開するまでお待ちください。</p>
     <button id="resumeRoom" type="button" hidden>ゲームを再開する</button>
     <button id="startGame" type="button" hidden>ゲーム開始</button>
@@ -101,6 +110,10 @@
       <p id="turn" class="turn" aria-live="polite"></p>
       <div id="die" class="die" aria-live="polite">🎲</div>
       <p id="result" aria-live="polite"></p>
+      <div id="rerollChoice" hidden class="button-row wrap">
+        <button id="keepDie" type="button">この出目を使う</button>
+        <button id="rerollDie" class="secondary" type="button">振り直す</button>
+      </div>
       <div id="topic" class="topic" hidden>
         <small id="topicCategory"></small>
         <p id="topicText"></p>
@@ -136,7 +149,7 @@
 
   <details class="panel">
     <summary>遊び方</summary>
-    <p>下ネタ設定：オフは従来通り、オンは約20％が下ネタマス、特化はすべて下ネタマスです。成人キャラクター向けのお題は無理に答える必要はありません。選択・条件付きの効果は手番の人が結果を確定し、移動や休みは自動で反映されます。</p>
+    <p>下ネタ設定：オフは従来通り、オンは約20％が下ネタ・称号・なりきりマス、特化はすべてその3種類です。特化では全員が開始前になりきりルーレットを回します。称号は今回のルームだけに記録され、コメントにも送信時の称号が表示されます。成人キャラクター向けのお題は無理に答える必要はありません。選択・条件付きの効果は手番の人が結果を確定し、移動や休みは自動で反映されます。</p>
     <p>ログでは会話と、サイコロの出目・止まったマス・お題・移動効果を確認できます。理不尽マスでは1〜3マス戻る、1回休みなどの不運が起こる場合があります。</p>
     <p>2〜15人で個別に入室して遊ぶオンライン版です。合言葉でルームに入り、ホストが開始するとゲームが始まります。</p>
     <p>サイコロは自分のターンの時だけ振れます。お題は参加者ごと・カテゴリーごとに一巡するまで重複しません。</p>
@@ -147,7 +160,7 @@
     <p>保存中の合言葉は上書きできません。全員ゴール・全員脱退・ホストによるルーム終了の場合のみ、新規作成できます。</p>
   </details>
 
-  <footer>神狩荘　｜　v0.8.1</footer>
+  <footer>神狩荘　｜　v0.9.0</footer>
 </main>
 <div id="chatDock" hidden>
  <div id="chatFloat" aria-live="polite" aria-label="最近のコメント"></div>
@@ -173,6 +186,7 @@
     <h2 id="finishTitle" tabindex="-1">順位の発表！</h2>
     <p id="finishCourse"></p>
     <ol id="finishRanks"></ol>
+    <section id="titleAwards" hidden><h2>今回の称号発表</h2><div id="titleAwardList"></div></section>
     <p class="finish-message">お疲れさまでした！</p>
     <button id="creditsReplay" class="secondary" type="button">旅の軌跡をもう一度見る</button>
     <button id="creditsList" class="secondary" type="button">旅の記録一覧</button>
@@ -193,6 +207,6 @@
   <button id="iconClose" class="secondary" type="button">閉じる</button>
 </dialog>
 
-<script type="module" src="app.js?v=0.8.1"></script>
+<script type="module" src="app.js?v=0.9.0"></script>
 </body>
 </html>
