@@ -1,9 +1,9 @@
-import {presets,iconSrc} from './icons.js?v=0.7.0';
-import {courses,categories} from './engine.js?v=0.7.0';
+import {presets,iconSrc} from './icons.js?v=0.7.1';
+import {courses,categories} from './engine.js?v=0.7.1';
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
-const palette=['#a94e45','#3f7663','#426f99','#8861a0','#9c6c31','#546061','#a14e7d','#4f777e','#796d3d','#61519a'];
+const palette=['#a94e45','#3f7663','#426f99','#8861a0','#9c6c31','#546061','#a14e7d','#4f777e','#796d3d','#61519a','#b35b26','#267c84','#a34b58','#607f38','#775c47'];
 const sessionKey='kagariso-sugoroku-session-v040';
 const API_BASE=(window.SUGOROKU_API_BASE||'').replace(/\/$/,'');
 const apiUrl=path=>`${API_BASE}${path}` || path;
@@ -196,7 +196,8 @@ function renderLobby(){
   showLobby();
   $('lobbyRoomTitle').textContent=state.room;
   $('lobbyCourseTitle').textContent=courseTitle(state.length);
-  $('lobbyPlayers').replaceChildren(...state.players.map((p,i)=>playerCard(p,i,p.id===state.hostId,false)));
+  $('lobbyCount').textContent=`参加者 ${state.players.length} / 15人`;
+  renderPlayerList('lobbyPlayers',false);
   $('lobbyIntro').hidden=!!state.roomSuspended;
   $('startGame').hidden=!isHost()||!!state.roomSuspended;
   $('suspendedNotice').hidden=!state.roomSuspended;
@@ -237,15 +238,16 @@ function buildBoard(){
 }
 
 function drawPieces(override){
-  document.querySelectorAll('.pieces').forEach(x=>x.replaceChildren());
+  document.querySelectorAll('.pieces').forEach(x=>{x.replaceChildren();x.classList.remove('crowded');});
   state.players.forEach((p,i)=>{
     const pos=override?.id===p.id?override.pos:p.pos;
     const hostColor=palette[i%palette.length];
     const token=el('span','piece'+(override?.id===p.id?' hopping':''));
     token.append(avatar(p),el('span','piece-name',p.name));
     token.style.color=hostColor;
+    token.title=p.name;
     const tile=$('tile-'+pos);
-    if(tile) tile.querySelector('.pieces').append(token);
+    if(tile){const pieces=tile.querySelector('.pieces');pieces.append(token);pieces.classList.toggle('crowded',pieces.childElementCount>3);}
   });
 }
 
@@ -271,7 +273,8 @@ function renderGame(){
   $('courseTitle').textContent=courseTitle(state.length);
   const me=selfPlayer();
   const current=currentPlayer();
-  $('players').replaceChildren(...state.players.map((p,i)=>playerCard(p,i,p.id===state.hostId,p.id===current?.id)));
+  $('gameCount').textContent=`参加者 ${state.players.length} / 15人`;
+  renderPlayerList('players',true);
   drawPieces();
   renderEffects();
   $('selfAway').hidden=!me||me.rank!=null||state.phase==='finished';
@@ -298,6 +301,13 @@ function renderGame(){
   if(isHost()) updateHostSelectors();
   if(me && !lastFocused){focus(me.pos);lastFocused=true;}
   if(state.phase==='finished'){if(!$('finishDialog').open)focus(state.length);showFinish();}
+}
+
+function renderPlayerList(id,showTurn){
+  const list=$(id), previousScroll=list.scrollTop;
+  list.classList.toggle('many-players',state.players.length>6);
+  list.replaceChildren(...state.players.map((p,i)=>playerCard(p,i,p.id===state.hostId,showTurn&&p.id===currentPlayer()?.id)));
+  list.scrollTop=previousScroll;
 }
 
 function playerCard(p,i,isHostFlag,isCurrentFlag){
@@ -468,7 +478,7 @@ $('chatInput').addEventListener('compositionend',()=>chatComposing=false);
 $('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.isComposing||chatComposing||e.keyCode===229))e.preventDefault();});
 $('chatForm').onsubmit=async e=>{e.preventDefault();if(!session||chatSending||chatComposing)return;const input=$('chatInput'),message=input.value.trim();if(!message)return;const room=chatRoom;chatSending=true;$('chatSend').disabled=true;chatNonce??=crypto.randomUUID();try{const r=await api('/api/chat',{method:'POST',body:{...session,message,nonce:chatNonce,after:chatCursor}});if(room===chatRoom){addChat(r.messages);if(input.value.trim()===message)input.value='';$('chatError').textContent='';}chatNonce=null;}catch(e){$('chatError').textContent=e.message;}finally{chatSending=false;$('chatSend').disabled=false;}};
 $('chatInput').addEventListener('input',()=>{if(!chatSending)chatNonce=null;});
-$('chatLog').onclick=()=>{if(session){sessionStorage.setItem('sugoroku-log-session',JSON.stringify(session));window.open('chat-log.html?v=0.7.0','_blank');}};
+$('chatLog').onclick=()=>{if(session){sessionStorage.setItem('sugoroku-log-session',JSON.stringify(session));window.open('chat-log.html?v=0.7.1','_blank');}};
 
 // Keep the composer inside the visible viewport when a mobile keyboard opens.
 const chatDock=$('chatDock');

@@ -1,9 +1,9 @@
-import friendship from './data/friendship.js?v=0.7.0';
-import scenario from './data/scenario.js?v=0.7.0';
-import transformation from './data/transformation.js?v=0.7.0';
-import interaction from './data/interaction.js?v=0.7.0';
-import mishap from './data/mishap.js?v=0.7.0';
-import lucky from './data/lucky.js?v=0.7.0';
+import friendship from './data/friendship.js?v=0.7.1';
+import scenario from './data/scenario.js?v=0.7.1';
+import transformation from './data/transformation.js?v=0.7.1';
+import interaction from './data/interaction.js?v=0.7.1';
+import mishap from './data/mishap.js?v=0.7.1';
+import lucky from './data/lucky.js?v=0.7.1';
 export const pools=[friendship,scenario,transformation,interaction,mishap,lucky];
 export function drawTopic(player,category,random=Math.random){
  const pool=pools[category];
