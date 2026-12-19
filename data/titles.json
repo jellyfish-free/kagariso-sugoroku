@@ -1,0 +1,502 @@
+[
+  {
+    "id": "titles-001",
+    "text": "歩く色気",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-002",
+    "text": "無自覚たらし",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-003",
+    "text": "色気の過剰摂取",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-004",
+    "text": "天然の誘惑者",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-005",
+    "text": "人間フェロモン",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-006",
+    "text": "色気の無駄遣い",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-007",
+    "text": "深夜の色男",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-008",
+    "text": "無防備な色気",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-009",
+    "text": "魅惑の低音ボイス",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-010",
+    "text": "色気だけは一人前",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-011",
+    "text": "煩悩の申し子",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-012",
+    "text": "むっつり疑惑",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-013",
+    "text": "下心製造機",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-014",
+    "text": "煩悩百八個超過",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-015",
+    "text": "理性の有給休暇",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-016",
+    "text": "欲望に忠実",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-017",
+    "text": "清純派（自称）",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-018",
+    "text": "健全とは何か",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-019",
+    "text": "下心隠蔽工作員",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-020",
+    "text": "頭の中は桃色",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-021",
+    "text": "恋愛フラグ建築士",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-022",
+    "text": "恋泥棒",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-023",
+    "text": "モテ期の迷子",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-024",
+    "text": "恋の指名手配犯",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-025",
+    "text": "歩く恋愛成就祈願",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-026",
+    "text": "無許可の王子様",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-027",
+    "text": "恋愛偏差値測定不能",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-028",
+    "text": "恋の事故物件",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-029",
+    "text": "フラグ回収失敗",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-030",
+    "text": "本日限定モテ男",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-031",
+    "text": "風紀委員の監視対象",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-032",
+    "text": "恋愛事件常習被害者",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-033",
+    "text": "存在が意味深",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-034",
+    "text": "身に覚えのない前科持ち",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-035",
+    "text": "無実の容疑者",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-036",
+    "text": "疑惑の中心人物",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-037",
+    "text": "アリバイ募集中",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-038",
+    "text": "潔白を主張中",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-039",
+    "text": "何もしてないのに有罪",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-040",
+    "text": "神狩荘重要参考人",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-041",
+    "text": "パンツ行方不明者",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-042",
+    "text": "チャック閉め忘れ常習犯",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-043",
+    "text": "下着交換留学生",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-044",
+    "text": "タオル一枚の勇者",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-045",
+    "text": "パンツの守護者",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-046",
+    "text": "ボタンとの決別",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-047",
+    "text": "脱衣所の迷子",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-048",
+    "text": "布面積不足",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-049",
+    "text": "衣服の耐久試験官",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-050",
+    "text": "ノーパン疑惑",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-051",
+    "text": "昨晩はお楽しみ疑惑",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-052",
+    "text": "ベッドの支配者",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-053",
+    "text": "深夜の問題児",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-054",
+    "text": "添い寝専門職",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-055",
+    "text": "枕元の不審者",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-056",
+    "text": "夜の事情通",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-057",
+    "text": "寝言の放送事故",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-058",
+    "text": "布団の中の秘密主義者",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-059",
+    "text": "朝帰り疑惑",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-060",
+    "text": "夜更けのロマンチスト",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-061",
+    "text": "歩く熱愛報道",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-062",
+    "text": "勝手に交際中",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-063",
+    "text": "婚姻届の被害者",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-064",
+    "text": "相方募集中（非公認）",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-065",
+    "text": "巻き添え製造機",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-066",
+    "text": "誤解を招く天才",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-067",
+    "text": "距離感バグ発生中",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-068",
+    "text": "他人の恋愛フラグ回収係",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-069",
+    "text": "神狩荘公認カップル（仮）",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-070",
+    "text": "恋愛相関図の中心人物",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-071",
+    "text": "色気の不発弾",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-072",
+    "text": "残念なイケメン",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-073",
+    "text": "大人の余裕（欠品中）",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-074",
+    "text": "誘惑失敗のプロ",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-075",
+    "text": "理性だけは健在",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-076",
+    "text": "神に見放された色男",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-077",
+    "text": "ムード破壊神",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-078",
+    "text": "ロマンチック音痴",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-079",
+    "text": "色気の賞味期限切れ",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-080",
+    "text": "不憫界の期待の星",
+    "tier": "dishonor"
+  },
+  {
+    "id": "titles-081",
+    "text": "神狩荘指定桃色怪異",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-082",
+    "text": "煩悩に愛されし者",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-083",
+    "text": "井戸公認のむっつり",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-084",
+    "text": "赤い糸の誤配送先",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-085",
+    "text": "桃色の呪い保持者",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-086",
+    "text": "謎の獣認定スケベ",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-087",
+    "text": "色気の地縛霊",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-088",
+    "text": "神狩荘七不思議・第八号",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-089",
+    "text": "煩悩封印失敗者",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-090",
+    "text": "恋の怪異特異点",
+    "tier": "normal"
+  },
+  {
+    "id": "titles-091",
+    "text": "国宝級むっつり",
+    "tier": "legendary"
+  },
+  {
+    "id": "titles-092",
+    "text": "人類最後の純情派",
+    "tier": "legendary"
+  },
+  {
+    "id": "titles-093",
+    "text": "煩悩界の最高権力者",
+    "tier": "legendary"
+  },
+  {
+    "id": "titles-094",
+    "text": "色気の重要文化財",
+    "tier": "legendary"
+  },
+  {
+    "id": "titles-095",
+    "text": "全自動恋愛フラグ生成装置",
+    "tier": "legendary"
+  },
+  {
+    "id": "titles-096",
+    "text": "歩く成人指定",
+    "tier": "legendary"
+  },
+  {
+    "id": "titles-097",
+    "text": "理性絶滅危惧種",
+    "tier": "legendary"
+  },
+  {
+    "id": "titles-098",
+    "text": "神狩荘風紀崩壊の元凶",
+    "tier": "legendary"
+  },
+  {
+    "id": "titles-099",
+    "text": "存在そのものが下ネタ",
+    "tier": "legendary"
+  },
+  {
+    "id": "titles-100",
+    "text": "何もしていない伝説の男",
+    "tier": "legendary"
+  }
+]

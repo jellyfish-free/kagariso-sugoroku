@@ -1,0 +1,42 @@
+[
+  {
+    "id": "title-events-001",
+    "text": "称号獲得：ランダムな称号を一つ獲得する。",
+    "action": "gain"
+  },
+  {
+    "id": "title-events-002",
+    "text": "不名誉：不名誉な称号が強制装着される。",
+    "action": "dishonor"
+  },
+  {
+    "id": "title-events-003",
+    "text": "称号交換：参加者一人と称号を交換する。",
+    "action": "swap"
+  },
+  {
+    "id": "title-events-004",
+    "text": "称号押し付け：参加者一人に自分の称号を譲渡する。",
+    "action": "push"
+  },
+  {
+    "id": "title-events-005",
+    "text": "名誉回復：称号を外すことができる。",
+    "action": "clear"
+  },
+  {
+    "id": "title-events-006",
+    "text": "二つ名：次の称号獲得まで二つの称号を装着する。",
+    "action": "double"
+  },
+  {
+    "id": "title-events-007",
+    "text": "運命共同体：参加者一人とお揃いの称号を獲得する。",
+    "action": "pair"
+  },
+  {
+    "id": "title-events-008",
+    "text": "伝説誕生：伝説級の称号を獲得する。",
+    "action": "legendary"
+  }
+]

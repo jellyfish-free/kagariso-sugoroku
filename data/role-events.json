@@ -1,0 +1,42 @@
+[
+  {
+    "id": "role-events-001",
+    "text": "強制転職：ランダムな役柄を次の自分のターンまで演じる。",
+    "action": "gain"
+  },
+  {
+    "id": "role-events-002",
+    "text": "人格の迷子：次にサイコロを振るまで役柄を演じる。",
+    "action": "lost"
+  },
+  {
+    "id": "role-events-003",
+    "text": "呪いの配役：解除・上書きされるまで役柄を演じる。",
+    "action": "curse"
+  },
+  {
+    "id": "role-events-004",
+    "text": "二重人格：二つの役柄を次の自分のターンまで演じる。",
+    "action": "double"
+  },
+  {
+    "id": "role-events-005",
+    "text": "配役交換：他の参加者と役柄を交換する。",
+    "action": "swap"
+  },
+  {
+    "id": "role-events-006",
+    "text": "共演者募集：参加者一人と同じ役柄を獲得する。",
+    "action": "pair"
+  },
+  {
+    "id": "role-events-007",
+    "text": "全員キャラ崩壊：全員にランダムな役柄を付与する。",
+    "action": "all"
+  },
+  {
+    "id": "role-events-008",
+    "text": "呪いの解除：役柄から解放される。",
+    "action": "clear"
+  }
+]
