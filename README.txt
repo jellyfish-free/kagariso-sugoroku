@@ -1,5 +1,6 @@
-どうしてこうなった！ v0.9.0
-v0.8.1（およびv0.7.1）から直接更新用。
+どうしてこうなった！ v0.9.1
+v0.9.0からの修正版。既存 data/ と画像は変更不要。
+WorkersはGitHub Pagesからの取得に失敗した場合、同じリポジトリのrawデータを取得。診断に取得元と失敗理由を表示。
 先にGitHub Pagesの更新ZIPを上書きし、data/*.json の公開を確認してから Workers を更新。
 画像、D1スキーマ、既存ルーム、保存履歴は変更・初期化しない。SQL不要。
 既存の開始済みルームの盤面はそのまま。新しい称号・なりきりマスは新規作成の盤面から適用。
@@ -19,5 +20,5 @@ v0.8.1（およびv0.7.1）から直接更新用。
 GitHub Pages: https://jellyfish-free.github.io/kagariso-sugoroku/
 data/friendship.json, scenario.json, transformation.json, interaction.json, mishap.json, lucky.json, adult.json, titles.json, roles.json, title-events.json, role-events.json
 外部データ読み込み確認: https://kagariso-sugoroku-api.jinchyo-hiromi.workers.dev/api/topics
-正常なら ok:true, version:0.9.0, 11ファイルの件数を表示。
+正常なら ok:true, version:0.9.1, 11ファイルの件数を表示。
 お題データは約60秒キャッシュ。取得失敗時は最後の正常データを利用（最大24時間）、なければ進行を保存せず再試行を案内。GitHub Pages自体の反映遅延にも注意。

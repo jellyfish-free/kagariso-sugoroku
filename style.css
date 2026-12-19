@@ -133,7 +133,7 @@ body.chat-open main{padding-bottom:110px}#chatDock{position:fixed;bottom:0;left:
 /* Compact board; pieces stay readable even on narrow phones. */
 @media(max-width:420px){#board{gap:16px 12px;padding:3px}.board-wrap{padding:6px}.tile{padding:3px}.piece{padding:0}.piece .avatar,.piece .text-avatar{width:40px;height:40px}.path-link.right,.path-link.left{width:12px;font-size:12px}.path-link.down{height:16px;font-size:12px}}
 
-/* v0.9.0: mobile layout and keyboard-safe chat */
+/* v0.9.1: mobile layout and keyboard-safe chat */
 .summary,.split-row{grid-template-columns:minmax(0,1fr);min-width:0}
 .summary>div,.split-row>div,.panel,.button-row{min-width:0}
 .summary>div:first-child{overflow-wrap:anywhere}

@@ -1,4 +1,4 @@
-import {loadTopicPool} from './topics.js?v=0.9.0';
+import {loadTopicPool} from './topics.js?v=0.9.1';
 export function drawTopic(player,category,pool,random=Math.random){
  player.history??={};
  player.lastTopics??={};

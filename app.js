@@ -1,6 +1,6 @@
-import {presets,iconSrc} from './icons.js?v=0.9.0';
-import {courses,categories} from './engine.js?v=0.9.0';
-import {loadTopicPool} from './topics.js?v=0.9.0';
+import {presets,iconSrc} from './icons.js?v=0.9.1';
+import {courses,categories} from './engine.js?v=0.9.1';
+import {loadTopicPool} from './topics.js?v=0.9.1';
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
@@ -577,7 +577,7 @@ $('chatInput').addEventListener('compositionend',()=>chatComposing=false);
 $('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.isComposing||chatComposing||e.keyCode===229))e.preventDefault();});
 $('chatForm').onsubmit=async e=>{e.preventDefault();if(!session||chatSending||chatComposing)return;const input=$('chatInput'),message=input.value.trim();if(!message)return;const room=chatRoom;chatSending=true;$('chatSend').disabled=true;chatNonce??=crypto.randomUUID();try{const r=await api('/api/chat',{method:'POST',body:{...session,message,nonce:chatNonce,after:chatCursor}});if(room===chatRoom){addChat(r.messages);if(input.value.trim()===message)input.value='';$('chatError').textContent='';}chatNonce=null;}catch(e){$('chatError').textContent=e.message;}finally{chatSending=false;$('chatSend').disabled=false;}};
 $('chatInput').addEventListener('input',()=>{if(!chatSending)chatNonce=null;});
-$('chatLog').onclick=()=>{if(session){sessionStorage.setItem('sugoroku-log-session',JSON.stringify(session));window.open('chat-log.html?v=0.9.0','_blank');}};
+$('chatLog').onclick=()=>{if(session){sessionStorage.setItem('sugoroku-log-session',JSON.stringify(session));window.open('chat-log.html?v=0.9.1','_blank');}};
 
 // Keep the composer inside the visible viewport when a mobile keyboard opens.
 const chatDock=$('chatDock');
